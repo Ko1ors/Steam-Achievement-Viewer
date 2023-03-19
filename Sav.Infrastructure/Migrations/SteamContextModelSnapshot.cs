@@ -16,7 +16,7 @@ namespace Sav.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "7.0.2")
+                .HasAnnotation("ProductVersion", "7.0.3")
                 .HasAnnotation("Proxies:ChangeTracking", false)
                 .HasAnnotation("Proxies:CheckEquality", false)
                 .HasAnnotation("Proxies:LazyLoading", true);
@@ -220,6 +220,12 @@ namespace Sav.Infrastructure.Migrations
                     b.Property<string>("AppID")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("HoursLast2Weeks")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HoursOnRecord")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("Inserted")
                         .HasColumnType("TEXT");
 
@@ -249,6 +255,12 @@ namespace Sav.Infrastructure.Migrations
 
             modelBuilder.Entity("Sav.Infrastructure.Entities.UserAchievementEntity", b =>
                 {
+                    b.HasOne("Sav.Infrastructure.Entities.GameEntity", null)
+                        .WithMany("UserAchievements")
+                        .HasForeignKey("AppID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Sav.Infrastructure.Entities.UserEntity", "User")
                         .WithMany("UserAchievements")
                         .HasForeignKey("UserId")
@@ -293,6 +305,8 @@ namespace Sav.Infrastructure.Migrations
             modelBuilder.Entity("Sav.Infrastructure.Entities.GameEntity", b =>
                 {
                     b.Navigation("Achievements");
+
+                    b.Navigation("UserAchievements");
 
                     b.Navigation("UserGames");
                 });
