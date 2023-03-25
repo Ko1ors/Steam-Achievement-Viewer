@@ -16,7 +16,7 @@ namespace Sav.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "7.0.3")
+                .HasAnnotation("ProductVersion", "7.0.4")
                 .HasAnnotation("Proxies:ChangeTracking", false)
                 .HasAnnotation("Proxies:CheckEquality", false)
                 .HasAnnotation("Proxies:LazyLoading", true);
@@ -71,12 +71,6 @@ namespace Sav.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("GlobalStatsLink")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("HoursLast2Weeks")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("HoursOnRecord")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("Inserted")
@@ -255,12 +249,6 @@ namespace Sav.Infrastructure.Migrations
 
             modelBuilder.Entity("Sav.Infrastructure.Entities.UserAchievementEntity", b =>
                 {
-                    b.HasOne("Sav.Infrastructure.Entities.GameEntity", null)
-                        .WithMany("UserAchievements")
-                        .HasForeignKey("AppID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Sav.Infrastructure.Entities.UserEntity", "User")
                         .WithMany("UserAchievements")
                         .HasForeignKey("UserId")
@@ -270,6 +258,12 @@ namespace Sav.Infrastructure.Migrations
                     b.HasOne("Sav.Infrastructure.Entities.AchievementEntity", "Achievement")
                         .WithMany("UserAchievements")
                         .HasForeignKey("AppID", "Apiname")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sav.Infrastructure.Entities.UserGameEntity", null)
+                        .WithMany("UserAchievements")
+                        .HasForeignKey("UserId", "AppID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -306,8 +300,6 @@ namespace Sav.Infrastructure.Migrations
                 {
                     b.Navigation("Achievements");
 
-                    b.Navigation("UserAchievements");
-
                     b.Navigation("UserGames");
                 });
 
@@ -316,6 +308,11 @@ namespace Sav.Infrastructure.Migrations
                     b.Navigation("UserAchievements");
 
                     b.Navigation("UserGames");
+                });
+
+            modelBuilder.Entity("Sav.Infrastructure.Entities.UserGameEntity", b =>
+                {
+                    b.Navigation("UserAchievements");
                 });
 #pragma warning restore 612, 618
         }
