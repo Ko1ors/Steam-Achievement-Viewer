@@ -128,6 +128,9 @@ namespace Sav.Infrastructure.Migrations
                     b.Property<string>("SteamID64")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AvatarFrame")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("AvatarFull")
                         .IsRequired()
                         .HasColumnType("TEXT");
