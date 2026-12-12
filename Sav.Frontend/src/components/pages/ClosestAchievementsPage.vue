@@ -359,10 +359,10 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     display: flex;
     height: 100%;
     min-height: 0;
-    background-color: var(--sav-panel, #1c1b22);
+    background-color: var(--sav-panel, #15161e);
     padding: 10px;
     box-sizing: border-box;
-    color: var(--sav-text, #f2f1f6);
+    color: var(--sav-text, #f5f5fb);
 
     @include media-breakpoint-down(md) {
         flex-direction: column;
@@ -374,8 +374,8 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 .games-panel {
     width: 232px;
     flex-shrink: 0;
-    background-color: var(--sav-bg, #141318);
-    border-right: 1px solid var(--sav-border, #34313f);
+    background-color: var(--sav-bg, #101116);
+    border-right: 1px solid var(--sav-border, #282932);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -384,7 +384,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
         width: 100%;
         height: 180px;
         border-right: none;
-        border-bottom: 1px solid var(--sav-border, #34313f);
+        border-bottom: 1px solid var(--sav-border, #282932);
     }
 }
 
@@ -394,15 +394,15 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     align-items: center;
     flex-shrink: 0;
     padding: 8px;
-    background-color: var(--sav-panel, #1c1b22);
-    border-bottom: 1px solid var(--sav-border, #34313f);
+    background-color: var(--sav-panel, #15161e);
+    border-bottom: 1px solid var(--sav-border, #282932);
 }
 
 .search-icon {
     position: absolute;
     left: 17px;
     font-size: 12px;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     pointer-events: none;
 }
 
@@ -411,9 +411,9 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     min-width: 0;
     min-height: 36px;
     padding: 0 26px 0 27px;
-    background-color: var(--sav-bg, #141318);
-    color: var(--sav-text, #f2f1f6);
-    border: 1px solid var(--sav-border, #34313f);
+    background-color: var(--sav-bg, #101116);
+    color: var(--sav-text, #f5f5fb);
+    border: 1px solid var(--sav-border, #282932);
     border-radius: 4px;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 12px;
@@ -421,16 +421,16 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 }
 
 .search-input::placeholder {
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
 }
 
 .search-input:enabled:hover {
-    border-color: var(--sav-border, #34313f);
+    border-color: var(--sav-border, #282932);
 }
 
 .search-input:enabled:focus {
-    border-color: var(--sav-accent, #7c4dff);
-    box-shadow: 0 0 0 2px rgba(124, 77, 255, 0.25);
+    border-color: var(--sav-accent, #a588ff);
+    box-shadow: 0 0 0 2px rgba(165, 136, 255, 0.25);
 }
 
 .search-clear {
@@ -445,15 +445,15 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     border: none;
     border-radius: 50%;
     background-color: transparent;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 10px;
     line-height: 1;
     cursor: pointer;
 }
 
 .search-clear:hover {
-    background-color: var(--sav-panel-raised, #26242f);
-    color: var(--sav-text, #f2f1f6);
+    background-color: var(--sav-panel-raised, #262430);
+    color: var(--sav-text, #f5f5fb);
 }
 
 .game-list-container {
@@ -463,7 +463,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 }
 
 :deep(.game-list) {
-    background-color: var(--sav-bg, #141318);
+    background-color: var(--sav-bg, #101116);
     border: none;
     height: 100%;
 }
@@ -488,7 +488,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 .game-name {
     flex: 1;
     min-width: 0;
-    color: var(--sav-text, #f2f1f6);
+    color: var(--sav-text, #f5f5fb);
     font-weight: bold;
     font-size: 11px;
     white-space: nowrap;
@@ -498,7 +498,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 
 .game-progress {
     flex-shrink: 0;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
@@ -509,7 +509,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background-color: var(--sav-bg, #141318);
+    background-color: var(--sav-bg, #101116);
     overflow: hidden;
 }
 
@@ -534,20 +534,20 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 .list-state {
     padding: 32px 20px;
     text-align: center;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
 }
 
 .empty-state {
     .empty-icon {
         display: block;
         margin-bottom: 10px;
-        color: var(--sav-accent, #7c4dff);
+        color: var(--sav-accent, #a588ff);
         font-size: 34px;
     }
 
     .empty-title {
         margin: 0;
-        color: var(--sav-text, #f2f1f6);
+        color: var(--sav-text, #f5f5fb);
         font-size: 16px;
         font-weight: 700;
     }
@@ -573,7 +573,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     flex-shrink: 0;
     min-height: 60px;
     padding: 8px;
-    background-color: var(--sav-bg, #141318);
+    background-color: var(--sav-bg, #101116);
 }
 
 .load-more {

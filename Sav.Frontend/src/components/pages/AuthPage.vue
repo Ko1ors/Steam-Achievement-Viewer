@@ -124,8 +124,8 @@ const signInAsync = async () => {
     padding: 24px;
     box-sizing: border-box;
     overflow: auto;
-    background-color: #171a21;
-    color: #c7d5e0;
+    background-color: var(--sav-bg, #101116);
+    color: var(--sav-text-soft, #a4a6b6);
 }
 
 .auth-panel {
@@ -134,15 +134,15 @@ const signInAsync = async () => {
     width: min(520px, 100%);
     padding: 32px;
     box-sizing: border-box;
-    border: 1px solid #2a475e;
+    border: 1px solid var(--sav-border, #282932);
     border-radius: 8px;
-    background-color: #1b2838;
+    background-color: var(--sav-panel, #15161e);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 
 .title {
     margin: 0 0 8px;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-family: 'Arial Black', Arial, sans-serif;
     font-size: 24px;
     text-align: center;
@@ -150,13 +150,13 @@ const signInAsync = async () => {
 
 .hint {
     margin: 0 0 20px;
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 13px;
     line-height: 1.5;
     text-align: center;
 
     a {
-        color: #66c0f4;
+        color: var(--sav-accent, #a588ff);
     }
 }
 
@@ -170,16 +170,16 @@ const signInAsync = async () => {
 .steam-id {
     flex: 1;
     min-width: 0;
-    background-color: #171a21;
-    border-color: #2a475e;
-    color: #ffffff;
+    background-color: var(--sav-bg, #101116);
+    border-color: var(--sav-border, #282932);
+    color: var(--sav-text, #f5f5fb);
     font-family: 'Arial Black', Arial, sans-serif;
 }
 
 .status {
     min-height: 20px;
     margin: 16px 0 0;
-    color: #c7d5e0;
+    color: var(--sav-text-soft, #a4a6b6);
     font-size: 14px;
     line-height: 1.4;
     text-align: center;

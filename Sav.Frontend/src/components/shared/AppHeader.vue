@@ -110,8 +110,8 @@ defineExpose({
     gap: 16px;
     height: 64px;
     padding: 0 20px;
-    background-color: #1b2838;
-    border-bottom: 1px solid #2a475e;
+    background-color: var(--sav-header, #15161e);
+    border-bottom: 1px solid var(--sav-border, #282932);
 }
 
 .header-start {
@@ -132,17 +132,17 @@ defineExpose({
     border: none;
     border-radius: 4px;
     background-color: transparent;
-    color: #c6d4df;
+    color: var(--sav-accent-soft, #b8a2ff);
     font-size: 18px;
     cursor: pointer;
 
     &:hover {
-        background-color: #2a475e;
-        color: #ffffff;
+        background-color: var(--sav-hover, #3a3a48);
+        color: var(--sav-text, #f5f5fb);
     }
 
     &:focus-visible {
-        outline: 2px solid #66c0f4;
+        outline: 2px solid var(--sav-accent-soft, #b8a2ff);
         outline-offset: 2px;
     }
 }
@@ -181,8 +181,8 @@ defineExpose({
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #2a475e;
-    color: #66c0f4;
+    background-color: var(--sav-panel-raised, #262430);
+    color: var(--sav-accent, #a588ff);
     font-size: 18px;
 }
 
@@ -198,7 +198,7 @@ defineExpose({
 
 .profile-name {
     overflow: hidden;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-size: 15px;
     font-weight: 600;
     white-space: nowrap;
@@ -210,11 +210,11 @@ defineExpose({
     align-items: center;
     gap: 8px;
     min-width: 0;
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 13px;
 
     &.is-syncing {
-        color: #66c0f4;
+        color: var(--sav-accent, #a588ff);
     }
 }
 

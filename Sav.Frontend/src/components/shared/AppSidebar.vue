@@ -78,8 +78,8 @@ defineExpose({
     flex-shrink: 0;
     width: 240px;
     padding: 16px 12px;
-    background-color: #1b2838;
-    border-right: 1px solid #2a475e;
+    background-color: var(--sav-panel, #15161e);
+    border-right: 1px solid var(--sav-border, #282932);
     overflow-y: auto;
     overscroll-behavior: contain;
 }
@@ -89,12 +89,12 @@ defineExpose({
     align-items: center;
     gap: 10px;
     padding: 0 8px 20px;
-    color: #c7d5e0;
+    color: var(--sav-text-soft, #a4a6b6);
 }
 
 .brand-icon {
     font-size: 26px;
-    color: #66c0f4;
+    color: var(--sav-accent, #a588ff);
 }
 
 .brand-title {
@@ -116,17 +116,17 @@ defineExpose({
     border: none;
     border-radius: 4px;
     background-color: transparent;
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 16px;
     cursor: pointer;
 
     &:hover {
-        background-color: #2a475e;
-        color: #ffffff;
+        background-color: var(--sav-hover, #3a3a48);
+        color: var(--sav-text, #f5f5fb);
     }
 
     &:focus-visible {
-        outline: 2px solid #66c0f4;
+        outline: 2px solid var(--sav-accent-soft, #b8a2ff);
         outline-offset: 2px;
     }
 }
@@ -143,7 +143,7 @@ defineExpose({
     gap: 10px;
     padding: 10px 12px;
     border-radius: 4px;
-    color: #c6d4df;
+    color: var(--sav-accent-soft, #b8a2ff);
     font-size: 14px;
     text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease;
@@ -154,14 +154,14 @@ defineExpose({
     }
 
     &:hover {
-        background-color: #2a475e;
-        color: #ffffff;
+        background-color: var(--sav-hover, #3a3a48);
+        color: var(--sav-text, #f5f5fb);
     }
 
     &.router-link-exact-active {
-        background-color: #2a475e;
-        color: #ffffff;
-        box-shadow: inset 3px 0 0 #66c0f4;
+        background-color: var(--sav-selection, #2c2544);
+        color: var(--sav-text, #f5f5fb);
+        box-shadow: inset 3px 0 0 var(--sav-accent, #a588ff);
     }
 
     &.is-disabled {
@@ -174,7 +174,7 @@ defineExpose({
     position: fixed;
     inset: 0;
     z-index: 55;
-    background-color: rgba(8, 12, 18, 0.65);
+    background-color: rgba(9, 9, 14, 0.65);
 }
 
 .backdrop-enter-active,

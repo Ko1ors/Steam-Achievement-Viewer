@@ -231,8 +231,8 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     display: flex;
     flex-direction: column;
     height: 100%;
-    background-color: var(--sav-bg, #141318);
-    color: var(--sav-text, #f2f1f6);
+    background-color: var(--sav-bg, #101116);
+    color: var(--sav-text, #f5f5fb);
 }
 
 .achievements-scroll {
@@ -256,20 +256,20 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 .list-state {
     padding: 32px 20px;
     text-align: center;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
 }
 
 .empty-state {
     .empty-icon {
         display: block;
         margin-bottom: 10px;
-        color: var(--sav-accent, #7c4dff);
+        color: var(--sav-accent, #a588ff);
         font-size: 34px;
     }
 
     .empty-title {
         margin: 0;
-        color: var(--sav-text, #f2f1f6);
+        color: var(--sav-text, #f5f5fb);
         font-size: 16px;
         font-weight: 700;
     }
@@ -295,7 +295,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     flex-shrink: 0;
     min-height: 60px;
     padding: 8px;
-    background-color: var(--sav-bg, #141318);
+    background-color: var(--sav-bg, #101116);
 }
 
 .load-more {

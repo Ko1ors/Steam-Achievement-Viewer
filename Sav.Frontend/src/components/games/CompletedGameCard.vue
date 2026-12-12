@@ -90,7 +90,7 @@
   }
   
   :deep(.p-card) {
-    background-color: #16202D;
+    background-color: var(--sav-panel-raised, #262430);
     border-radius: 0;
     box-shadow: none;
     padding: 0;
@@ -138,8 +138,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #1B2838;
-    color: #8F98A0;
+    background-color: var(--sav-panel, #15161e);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 14px;
     text-align: center;
     padding: 0 10px;
@@ -159,7 +159,7 @@
   }
 
   .game-title {
-    color: white;
+    color: var(--sav-text, #f5f5fb);
     font-size: 20px;
     margin: 0 0 10px 0;
     overflow-wrap: anywhere;
@@ -182,13 +182,13 @@
   }
   
   .stat-label {
-    color: white;
+    color: var(--sav-text, #f5f5fb);
     font-size: 12px;
     margin-bottom: 5px;
   }
   
   .stat-value {
-    color: white;
+    color: var(--sav-text, #f5f5fb);
     font-size: 12px;
   }
   
@@ -198,7 +198,7 @@
   }
   
   :deep(.p-progressbar-value) {
-    background-color: #1A9FFF;
+    background-color: var(--sav-accent, #a588ff);
     border-radius: 2px;
   }
   
@@ -211,7 +211,7 @@
   .achievement-icon {
     width: 48px;
     height: 48px;
-    background-color: white;
+    background-color: var(--sav-panel-raised, #262430);
   }
   
   .achievement-icon img {
@@ -223,11 +223,11 @@
   .more-achievements {
     width: 48px;
     height: 48px;
-    background-color: #2e3238;
+    background-color: var(--sav-panel-raised, #262430);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
+    color: var(--sav-text, #f5f5fb);
     font-size: 10px;
   }
   </style>

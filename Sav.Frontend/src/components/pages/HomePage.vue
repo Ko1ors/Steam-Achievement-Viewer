@@ -543,21 +543,21 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
 <style scoped lang="scss">
 .home {
-    --canvas: #171a21;
-    --surface: #1b2838;
-    --rule: #2a475e;
-    --text: #eef4f8;
-    --text-soft: #c7d5e0;
-    --text-muted: #8f98a0;
-    --accent: #66c0f4;
+    --canvas: #101116;
+    --surface: #15161e;
+    --rule: #282932;
+    --text: #f5f5fb;
+    --text-soft: #a4a6b6;
+    --text-muted: #a4a6b6;
+    --accent: #a588ff;
     --gold: #e0b45c;
     --green: #78c98a;
 
     height: 100%;
     overflow-y: auto;
     background:
-        radial-gradient(circle at 12% -10%, rgba(102, 192, 244, 0.12), transparent 38%),
-        radial-gradient(circle at 92% 0%, rgba(42, 71, 94, 0.55), transparent 42%),
+        radial-gradient(circle at 12% -10%, rgba(165, 136, 255, 0.12), transparent 38%),
+        radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--sav-border, #282932) 55%, transparent), transparent 42%),
         var(--canvas);
     color: var(--text);
     font-family: 'Segoe UI', Arial, sans-serif;
@@ -588,7 +588,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     overflow: hidden;
     border: 1px solid var(--rule);
     border-radius: 12px;
-    background: linear-gradient(135deg, #1d3347 0%, #1b2838 58%, #171f2b 100%);
+    background: linear-gradient(135deg, var(--sav-panel-raised, #262430) 0%, var(--sav-panel, #15161e) 58%, var(--sav-bg, #101116) 100%);
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
 }
 
@@ -603,8 +603,8 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
         position: absolute;
         inset: 0;
         background:
-            linear-gradient(90deg, rgba(23, 26, 33, 0.97) 0%, rgba(23, 26, 33, 0.86) 46%, rgba(23, 26, 33, 0.62) 100%),
-            radial-gradient(circle at 82% 18%, rgba(102, 192, 244, 0.28), transparent 52%);
+            linear-gradient(90deg, rgba(16, 17, 22, 0.97) 0%, rgba(16, 17, 22, 0.86) 46%, rgba(16, 17, 22, 0.62) 100%),
+            radial-gradient(circle at 82% 18%, rgba(165, 136, 255, 0.28), transparent 52%);
     }
 }
 
@@ -667,7 +667,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #2a475e;
+    background-color: var(--sav-border, #282932);
     color: var(--accent);
     font-size: 34px;
 }
@@ -698,7 +698,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 .profile-name {
     overflow: hidden;
     margin: 0;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-family: 'Arial Black', Arial, sans-serif;
     font-size: clamp(26px, 2.6vw, 34px);
     letter-spacing: -0.02em;
@@ -739,7 +739,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     min-width: 0;
 
     .pi {
-        color: #6d8698;
+        color: var(--sav-text-faint, #8b8d9c);
         font-size: 12px;
     }
 }
@@ -749,7 +749,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     height: 7px;
     flex-shrink: 0;
     border-radius: 50%;
-    background-color: #6d8698;
+    background-color: var(--sav-text-faint, #8b8d9c);
 }
 
 .meta-item.is-online .status-dot {
@@ -759,7 +759,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
 .meta-item.is-in-game .status-dot {
     background-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(102, 192, 244, 0.16);
+    box-shadow: 0 0 0 3px rgba(165, 136, 255, 0.16);
 }
 
 .hero-actions {
@@ -776,7 +776,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     padding: 8px 13px;
     border: 1px solid var(--rule);
     border-radius: 6px;
-    background-color: rgba(23, 26, 33, 0.45);
+    background-color: rgba(16, 17, 22, 0.45);
     color: var(--text-soft);
     font-size: 12.5px;
     text-decoration: none;
@@ -792,8 +792,8 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
     &:hover {
         border-color: var(--accent);
-        background-color: rgba(102, 192, 244, 0.1);
-        color: #ffffff;
+        background-color: rgba(165, 136, 255, 0.1);
+        color: var(--sav-text, #f5f5fb);
     }
 }
 
@@ -802,9 +802,9 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     align-items: center;
     gap: 9px;
     padding: 5px 6px 5px 12px;
-    border: 1px solid rgba(42, 71, 94, 0.85);
+    border: 1px solid color-mix(in srgb, var(--sav-border, #282932) 85%, transparent);
     border-radius: 6px;
-    background-color: rgba(23, 26, 33, 0.35);
+    background-color: rgba(16, 17, 22, 0.35);
 }
 
 .id-label {
@@ -837,8 +837,8 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
     &:hover {
         border-color: var(--rule);
-        background-color: rgba(102, 192, 244, 0.12);
-        color: #ffffff;
+        background-color: rgba(165, 136, 255, 0.12);
+        color: var(--sav-text, #f5f5fb);
     }
 }
 
@@ -848,7 +848,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     align-items: center;
     gap: 10px;
     padding-left: 28px;
-    border-left: 1px solid rgba(102, 192, 244, 0.16);
+    border-left: 1px solid rgba(165, 136, 255, 0.16);
 }
 
 .ring {
@@ -859,15 +859,15 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     width: 148px;
     height: 148px;
     border-radius: 50%;
-    background: conic-gradient(var(--accent) var(--percentage), rgba(102, 192, 244, 0.14) 0);
-    box-shadow: 0 0 0 1px rgba(42, 71, 94, 0.9);
+    background: conic-gradient(var(--accent) var(--percentage), rgba(165, 136, 255, 0.14) 0);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--sav-border, #282932) 90%, transparent);
 
     &::before {
         content: '';
         position: absolute;
         inset: 7px;
         border-radius: 50%;
-        background-color: #17212d;
+        background-color: var(--sav-panel, #15161e);
     }
 }
 
@@ -880,7 +880,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 }
 
 .ring-value {
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-family: 'Arial Black', Arial, sans-serif;
     font-size: 26px;
     font-variant-numeric: tabular-nums;
@@ -922,7 +922,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     padding: 15px 16px;
     border: 1px solid var(--rule);
     border-radius: 10px;
-    background: linear-gradient(180deg, rgba(30, 45, 63, 0.7), rgba(27, 40, 56, 0.92));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--sav-panel-raised, #262430) 70%, transparent), color-mix(in srgb, var(--sav-panel, #15161e) 92%, transparent));
 
     &::before {
         content: '';
@@ -937,7 +937,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
     &.is-green::before { background-color: var(--green); }
     &.is-gold::before { background-color: var(--gold); }
-    &.is-slate::before { background-color: #7e93a3; }
+    &.is-slate::before { background-color: var(--sav-text-faint, #8b8d9c); }
 }
 
 .stat-icon {
@@ -948,11 +948,11 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
 .stat-card.is-green .stat-icon { color: var(--green); }
 .stat-card.is-gold .stat-icon { color: var(--gold); }
-.stat-card.is-slate .stat-icon { color: #8fa7ba; }
+.stat-card.is-slate .stat-icon { color: var(--sav-text-faint, #8b8d9c); }
 
 .stat-value {
     margin: 0;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-family: 'Arial Black', Arial, sans-serif;
     font-size: 24px;
     font-variant-numeric: tabular-nums;
@@ -985,7 +985,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     padding: 17px 18px;
     border: 1px solid var(--rule);
     border-radius: 10px;
-    background-color: rgba(27, 40, 56, 0.72);
+    background-color: color-mix(in srgb, var(--sav-panel, #15161e) 72%, transparent);
 }
 
 .panel-head {
@@ -1001,7 +1001,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     align-items: center;
     gap: 8px;
     margin: 0;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-size: 14.5px;
     font-weight: 650;
 
@@ -1041,14 +1041,14 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     gap: 10px;
     min-width: 0;
     padding: 9px 10px;
-    border: 1px solid rgba(42, 71, 94, 0.65);
+    border: 1px solid color-mix(in srgb, var(--sav-border, #282932) 65%, transparent);
     border-radius: 8px;
-    background-color: rgba(23, 26, 33, 0.42);
+    background-color: rgba(16, 17, 22, 0.42);
     transition: border-color 0.15s ease, background-color 0.15s ease;
 
     &:hover {
-        border-color: rgba(102, 192, 244, 0.5);
-        background-color: rgba(102, 192, 244, 0.07);
+        border-color: rgba(165, 136, 255, 0.5);
+        background-color: rgba(165, 136, 255, 0.07);
     }
 }
 
@@ -1064,7 +1064,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     width: 100%;
     height: 100%;
     border-radius: 4px;
-    background-color: #0f151c;
+    background-color: var(--sav-bg, #101116);
     object-fit: contain;
 }
 
@@ -1080,7 +1080,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     background-color: var(--green);
     color: #102016;
     font-size: 8px;
-    box-shadow: 0 0 0 2px #17212d;
+    box-shadow: 0 0 0 2px var(--sav-panel, #15161e);
 }
 
 .tile-body {
@@ -1091,7 +1091,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     display: -webkit-box;
     overflow: hidden;
     margin: 0;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-size: 12.5px;
     font-weight: 600;
     line-height: 1.25;
@@ -1127,7 +1127,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     display: flex;
     gap: 5px;
     margin: 4px 0 0;
-    color: #6f8494;
+    color: var(--sav-text-faint, #8b8d9c);
     font-size: 10px;
     font-variant-numeric: tabular-nums;
 }
@@ -1149,7 +1149,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     border-radius: 6px;
 
     &:hover {
-        background-color: rgba(102, 192, 244, 0.06);
+        background-color: rgba(165, 136, 255, 0.06);
     }
 }
 
@@ -1158,7 +1158,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     height: 32px;
     flex-shrink: 0;
     border-radius: 3px;
-    background-color: #0f151c;
+    background-color: var(--sav-bg, #101116);
     object-fit: contain;
 }
 
@@ -1170,7 +1170,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 .row-name {
     overflow: hidden;
     margin: 0;
-    color: #dfe9f0;
+    color: var(--sav-text, #f5f5fb);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -1212,23 +1212,23 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid rgba(42, 71, 94, 0.7);
+    border: 1px solid color-mix(in srgb, var(--sav-border, #282932) 70%, transparent);
     border-radius: 8px;
-    background-color: rgba(23, 26, 33, 0.42);
+    background-color: rgba(16, 17, 22, 0.42);
     color: inherit;
     text-decoration: none;
     transition: border-color 0.15s ease, background-color 0.15s ease;
 
     &:hover {
-        border-color: rgba(102, 192, 244, 0.5);
-        background-color: rgba(102, 192, 244, 0.06);
+        border-color: rgba(165, 136, 255, 0.5);
+        background-color: rgba(165, 136, 255, 0.06);
     }
 }
 
 .completed-cover {
     position: relative;
     aspect-ratio: 460 / 215;
-    background-color: #0f151c;
+    background-color: var(--sav-bg, #101116);
 
     img {
         display: block;
@@ -1243,7 +1243,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     place-items: center;
     width: 100%;
     height: 100%;
-    color: #4a6b85;
+    color: var(--sav-text-faint, #8b8d9c);
     font-size: 24px;
 }
 
@@ -1256,7 +1256,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     gap: 4px;
     padding: 2px 6px;
     border-radius: 4px;
-    background-color: rgba(15, 21, 28, 0.86);
+    background-color: rgba(16, 17, 22, 0.86);
     color: var(--green);
     font-size: 10px;
     font-weight: 700;
@@ -1270,7 +1270,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 .completed-name {
     overflow: hidden;
     margin: 0;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-size: 12px;
     font-weight: 650;
     white-space: nowrap;
@@ -1286,17 +1286,17 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 .panel-empty {
     margin: 6px 0 0;
     padding: 18px 10px;
-    border: 1px dashed rgba(42, 71, 94, 0.65);
+    border: 1px dashed color-mix(in srgb, var(--sav-border, #282932) 65%, transparent);
     border-radius: 8px;
-    color: #6f8494;
+    color: var(--sav-text-faint, #8b8d9c);
     font-size: 12px;
     text-align: center;
 }
 
 .skeleton {
     min-height: 62px;
-    border-color: rgba(42, 71, 94, 0.4);
-    background: linear-gradient(100deg, rgba(42, 71, 94, 0.18), rgba(42, 71, 94, 0.32), rgba(42, 71, 94, 0.18));
+    border-color: color-mix(in srgb, var(--sav-border, #282932) 40%, transparent);
+    background: linear-gradient(100deg, color-mix(in srgb, var(--sav-border, #282932) 18%, transparent), color-mix(in srgb, var(--sav-border, #282932) 32%, transparent), color-mix(in srgb, var(--sav-border, #282932) 18%, transparent));
 }
 
 .completed-card.skeleton {
@@ -1324,7 +1324,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
         justify-content: space-between;
         padding-top: 18px;
         padding-left: 0;
-        border-top: 1px solid rgba(102, 192, 244, 0.16);
+        border-top: 1px solid rgba(165, 136, 255, 0.16);
         border-left: 0;
     }
 

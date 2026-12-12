@@ -77,16 +77,16 @@ const hideBrokenImage = (event: Event) => {
     margin: 0;
     padding: 6px 14px;
     box-sizing: border-box;
-    border-bottom: 1px solid var(--sav-border, #34313f);
-    background-color: var(--sav-panel, #1c1b22);
-    color: var(--sav-text, #f2f1f6);
+    border-bottom: 1px solid var(--sav-border, #282932);
+    background-color: var(--sav-panel, #15161e);
+    color: var(--sav-text, #f5f5fb);
 
     &.is-unlocked {
-        box-shadow: inset 3px 0 0 var(--sav-accent, #7c4dff);
+        box-shadow: inset 3px 0 0 var(--sav-accent, #a588ff);
     }
 
     &:focus-visible {
-        outline: 2px solid var(--sav-accent, #7c4dff);
+        outline: 2px solid var(--sav-accent, #a588ff);
         outline-offset: -2px;
     }
 }
@@ -98,7 +98,7 @@ const hideBrokenImage = (event: Event) => {
     height: 40px;
     border-radius: 6px;
     overflow: hidden;
-    background-color: var(--sav-panel-raised, #26242f);
+    background-color: var(--sav-panel-raised, #262430);
 }
 
 .achievement-icon {
@@ -118,7 +118,7 @@ const hideBrokenImage = (event: Event) => {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background-color: var(--sav-accent, #7c4dff);
+    background-color: var(--sav-accent, #a588ff);
     color: #ffffff;
     font-size: 10px;
 }
@@ -133,7 +133,7 @@ const hideBrokenImage = (event: Event) => {
     align-items: center;
     gap: 6px;
     margin-bottom: 2px;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 11px;
 
     .game-icon {
@@ -154,7 +154,7 @@ const hideBrokenImage = (event: Event) => {
 .achievement-name {
     margin: 0;
     overflow-wrap: anywhere;
-    color: var(--sav-text, #f2f1f6);
+    color: var(--sav-text, #f5f5fb);
     font-size: 14px;
     font-weight: 700;
     line-height: 1.25;
@@ -163,14 +163,14 @@ const hideBrokenImage = (event: Event) => {
 .achievement-description {
     margin: 3px 0 0;
     overflow-wrap: anywhere;
-    color: var(--sav-text-soft, #c9c6d4);
+    color: var(--sav-text-soft, #a4a6b6);
     font-size: 12px;
     line-height: 1.35;
 }
 
 .achievement-unlock-time {
     margin: 3px 0 0;
-    color: var(--sav-accent-soft, #b39dff);
+    color: var(--sav-accent-soft, #b8a2ff);
     font-size: 12px;
 }
 
@@ -182,7 +182,7 @@ const hideBrokenImage = (event: Event) => {
     .achievement-percent {
         display: block;
         margin: 0;
-        color: var(--sav-text, #f2f1f6);
+        color: var(--sav-text, #f5f5fb);
         font-size: 15px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
@@ -190,12 +190,12 @@ const hideBrokenImage = (event: Event) => {
 
     .achievement-percent-caption {
         display: block;
-        color: var(--sav-text-muted, #9894a8);
+        color: var(--sav-text-muted, #a4a6b6);
         font-size: 11px;
     }
 
     &.is-unknown .achievement-percent {
-        color: var(--sav-text-muted, #9894a8);
+        color: var(--sav-text-muted, #a4a6b6);
         font-size: 13px;
         font-weight: 600;
     }

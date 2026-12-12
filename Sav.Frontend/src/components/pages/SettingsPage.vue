@@ -398,8 +398,8 @@ onUnmounted(() => {
     padding: 24px;
     box-sizing: border-box;
     overflow: auto;
-    background-color: #171a21;
-    color: #c7d5e0;
+    background-color: var(--sav-bg, #101116);
+    color: var(--sav-text-soft, #a4a6b6);
 }
 
 .settings-panel,
@@ -407,9 +407,9 @@ onUnmounted(() => {
     width: min(860px, 100%);
     padding: 28px 32px 24px;
     box-sizing: border-box;
-    border: 1px solid #2a475e;
+    border: 1px solid var(--sav-border, #282932);
     border-radius: 8px;
-    background-color: #1b2838;
+    background-color: var(--sav-panel, #15161e);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 
@@ -420,7 +420,7 @@ onUnmounted(() => {
 
 .title {
     margin: 0 0 20px;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-family: 'Arial Black', Arial, sans-serif;
     font-size: 24px;
 }
@@ -449,26 +449,26 @@ onUnmounted(() => {
 }
 
 .field-label {
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-size: 15px;
     font-weight: 600;
 }
 
 .field-hint {
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 12px;
     line-height: 1.45;
 
     a {
-        color: #66c0f4;
+        color: var(--sav-accent, #a588ff);
     }
 }
 
 .control {
     width: 100%;
-    background-color: #171a21;
-    border-color: #2a475e;
-    color: #ffffff;
+    background-color: var(--sav-bg, #101116);
+    border-color: var(--sav-border, #282932);
+    color: var(--sav-text, #f5f5fb);
 }
 
 :deep(.p-password) {
@@ -478,9 +478,9 @@ onUnmounted(() => {
 :deep(.p-password-input) {
     width: 100%;
     min-width: 0;
-    background-color: #171a21;
-    border-color: #2a475e;
-    color: #ffffff;
+    background-color: var(--sav-bg, #101116);
+    border-color: var(--sav-border, #282932);
+    color: var(--sav-text, #f5f5fb);
 }
 
 .interval {
@@ -495,15 +495,15 @@ onUnmounted(() => {
 
     :deep(.p-inputnumber-input) {
         width: 100%;
-        background-color: #171a21;
-        border-color: #2a475e;
-        color: #ffffff;
+        background-color: var(--sav-bg, #101116);
+        border-color: var(--sav-border, #282932);
+        color: var(--sav-text, #f5f5fb);
         text-align: right;
     }
 }
 
 .unit {
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-weight: 700;
 }
 
@@ -517,7 +517,7 @@ onUnmounted(() => {
 .status {
     min-height: 20px;
     margin: 0;
-    color: #c7d5e0;
+    color: var(--sav-text-soft, #a4a6b6);
     font-size: 14px;
     line-height: 1.4;
 
@@ -535,20 +535,20 @@ onUnmounted(() => {
 
 .sync-title {
     margin: 0;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
     font-family: 'Arial Black', Arial, sans-serif;
     font-size: 20px;
 }
 
 .sync-summary {
     margin: 6px 0 0;
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 13px;
 }
 
 .sync-refresh {
     flex: 0 0 auto;
-    color: #66c0f4;
+    color: var(--sav-accent, #a588ff);
 }
 
 .sync-filters {
@@ -564,7 +564,7 @@ onUnmounted(() => {
 
 .sync-empty {
     margin: 16px 0 0;
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 14px;
 }
 
@@ -577,8 +577,8 @@ onUnmounted(() => {
 
     th {
         padding: 8px 10px;
-        border-bottom: 1px solid #2a475e;
-        color: #8f98a0;
+        border-bottom: 1px solid var(--sav-border, #282932);
+        color: var(--sav-text-muted, #a4a6b6);
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 0.06em;
@@ -589,7 +589,7 @@ onUnmounted(() => {
     td {
         overflow: hidden;
         padding: 8px 10px;
-        border-bottom: 1px solid rgba(42, 71, 94, 0.55);
+        border-bottom: 1px solid color-mix(in srgb, var(--sav-border, #282932) 55%, transparent);
         white-space: nowrap;
         text-overflow: ellipsis;
     }
@@ -601,16 +601,16 @@ onUnmounted(() => {
 
 .game-name {
     width: 34%;
-    color: #ffffff;
+    color: var(--sav-text, #f5f5fb);
 }
 
 .sync-date {
     width: 22%;
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
 }
 
 .sync-error {
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
 }
 
 .sync-badge {
@@ -628,8 +628,8 @@ onUnmounted(() => {
     }
 
     &.is-syncing {
-        background-color: rgba(102, 192, 244, 0.16);
-        color: #66c0f4;
+        background-color: var(--sav-accent-dim, rgba(165, 136, 255, 0.18));
+        color: var(--sav-accent, #a588ff);
     }
 
     &.is-failed {
@@ -638,8 +638,8 @@ onUnmounted(() => {
     }
 
     &.is-notsynced {
-        background-color: rgba(143, 152, 160, 0.14);
-        color: #8f98a0;
+        background-color: color-mix(in srgb, var(--sav-text-muted, #a4a6b6) 14%, transparent);
+        color: var(--sav-text-muted, #a4a6b6);
     }
 }
 
@@ -649,7 +649,7 @@ onUnmounted(() => {
     justify-content: flex-end;
     gap: 8px;
     margin-top: 12px;
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 12px;
 }
 
@@ -702,7 +702,7 @@ onUnmounted(() => {
         align-items: center;
         gap: 6px 12px;
         padding: 10px 0;
-        border-bottom: 1px solid rgba(42, 71, 94, 0.55);
+        border-bottom: 1px solid color-mix(in srgb, var(--sav-border, #282932) 55%, transparent);
     }
 
     .sync-table tbody tr:last-child {
@@ -720,7 +720,7 @@ onUnmounted(() => {
 
     .sync-table td.game-name {
         flex: 1 1 100%;
-        color: #ffffff;
+        color: var(--sav-text, #f5f5fb);
         font-weight: 600;
         overflow-wrap: anywhere;
     }

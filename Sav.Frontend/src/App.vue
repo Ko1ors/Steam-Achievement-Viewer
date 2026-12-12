@@ -12,20 +12,39 @@ body,
 
 body {
   overflow: hidden;
-  background-color: var(--sav-bg, #171a21);
+  background-color: var(--sav-bg, #101116);
 }
 
+/* Study 02 palette (SAVDesign design/study-02): ink canvas, graphite chrome, violet accent. */
 :root {
-  --sav-bg: #141318;
-  --sav-panel: #1c1b22;
-  --sav-panel-raised: #26242f;
-  --sav-border: #34313f;
-  --sav-text: #f2f1f6;
-  --sav-text-soft: #c9c6d4;
-  --sav-text-muted: #9894a8;
-  --sav-accent: #7c4dff;
-  --sav-accent-soft: #b39dff;
-  --sav-accent-dim: rgba(124, 77, 255, 0.18);
+  --sav-bg: #101116;
+  --sav-panel: #15161e;
+  --sav-header: #15161e;
+  --sav-panel-raised: #262430;
+  --sav-border: #282932;
+  --sav-input-border: #4d4c5e;
+  --sav-hover: #3a3a48;
+  --sav-selection: #2c2544;
+  --sav-text: #f5f5fb;
+  --sav-text-soft: #a4a6b6;
+  --sav-text-muted: #a4a6b6;
+  --sav-text-faint: #8b8d9c;
+  --sav-accent: #a588ff;
+  --sav-accent-soft: #b8a2ff;
+  --sav-accent-dim: rgba(165, 136, 255, 0.18);
+  /* PrimeVue widgets (buttons, inputs, toasts) follow the same palette. */
+  --primary-color: var(--sav-accent);
+  --primary-color-text: #101116;
+  --highlight-bg: var(--sav-accent-dim);
+  --highlight-text-color: var(--sav-text);
+  --surface-ground: var(--sav-bg);
+  --surface-section: var(--sav-panel);
+  --surface-card: var(--sav-panel);
+  --surface-overlay: var(--sav-panel-raised);
+  --surface-border: var(--sav-border);
+  --surface-hover: var(--sav-hover);
+  --text-color: var(--sav-text);
+  --text-color-secondary: var(--sav-text-muted);
 }
 
 ::-webkit-scrollbar {
@@ -34,20 +53,20 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background-color: var(--sav-bg, #171a21);
+  background-color: var(--sav-bg, #101116);
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--sav-panel-raised, #2a475e);
-  border: 2px solid var(--sav-bg, #171a21);
+  background-color: var(--sav-panel-raised, #262430);
+  border: 2px solid var(--sav-bg, #101116);
   border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--sav-border, #3d6a8f);
+  background-color: var(--sav-hover, #3a3a48);
 }
 
 ::-webkit-scrollbar-corner {
-  background-color: var(--sav-bg, #171a21);
+  background-color: var(--sav-bg, #101116);
 }
 </style>

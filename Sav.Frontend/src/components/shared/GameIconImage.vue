@@ -57,7 +57,7 @@ watch(() => candidates.value.join('|'), () => {
     flex-shrink: 0;
     width: 16px;
     height: 16px;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 13px;
 }
 </style>

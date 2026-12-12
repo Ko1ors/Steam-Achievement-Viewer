@@ -77,8 +77,8 @@ onUnmounted(() => {
     /* Mobile browser chrome shrinks the visible viewport; dvh keeps the shell fitting it. */
     height: 100dvh;
     overflow: hidden;
-    background-color: #171a21;
-    color: #c7d5e0;
+    background-color: var(--sav-bg, #101116);
+    color: var(--sav-text-soft, #a4a6b6);
 }
 
 .app-main {
