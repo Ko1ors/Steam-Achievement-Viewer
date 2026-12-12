@@ -33,7 +33,6 @@ import InputText from 'primevue/inputtext';
 import { PageTypes } from '@/helpers/routing';
 import { GAMES_ERRORS, PROFILE_ERRORS, syncSteamIdAsync, type SteamSyncFailure, type SteamSyncStage } from '@/helpers/steamSession';
 import { useCurrentUserStore } from '@/stores/currentUser';
-import { setStoredSteamId } from '@/api/api';
 
 const HELP_URL = 'https://github.com/Ko1ors/Steam-Achievement-Viewer/blob/master/README.md#login';
 const STEAM_ID64_PATTERN = /^7656\d{13}$/;
@@ -51,6 +50,9 @@ const QUEUE_ERROR = 'Failed to start the achievement sync. Please try again.';
 const describeFailure = (failure: SteamSyncFailure) => {
     if (failure.stage === 'profile')
         return failure.result ? PROFILE_ERRORS[failure.result] : UNREACHABLE_MESSAGE;
+
+    if (failure.stage === 'games' && failure.result === 'MissingApiKey' && currentUser.isWebMode)
+        return 'The server is missing its Steam Web API key. Contact the site administrator.';
 
     if (failure.stage === 'games')
         return failure.result ? GAMES_ERRORS[failure.result] : UNREACHABLE_MESSAGE;
@@ -93,11 +95,7 @@ const signInAsync = async () => {
         const failure = await syncSteamIdAsync(
             id,
             stage => setStatus(STAGE_MESSAGES[stage]),
-            validatedId => {
-                // Persist only after profile validation, before the queue call needs the header.
-                setStoredSteamId(validatedId);
-                currentUser.steamId = validatedId;
-            });
+            currentUser.selectValidatedProfile);
 
         if (failure) {
             // A validated profile may already have been persisted (games/queue failures);

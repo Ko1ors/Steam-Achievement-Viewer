@@ -16,33 +16,31 @@ namespace Sav.WebApp.Controllers
         private static readonly Regex SteamId64Pattern = new("^7656\\d{13}$", RegexOptions.Compiled);
 
         private readonly ISettingsService _settingsService;
-        private readonly ICurrentUserService _currentUserService;
-        private readonly IConfiguration _configuration;
+        private readonly AppMode _mode;
 
-        public SettingsController(ISettingsService settingsService, ICurrentUserService currentUserService, IConfiguration configuration)
+        public SettingsController(ISettingsService settingsService, AppMode mode)
         {
             _settingsService = settingsService;
-            _currentUserService = currentUserService;
-            _configuration = configuration;
+            _mode = mode;
         }
 
         [HttpGet]
         public IActionResult GetSettings()
         {
-            if (IsWebMode())
+            if (_mode != AppMode.Desktop)
                 return NotFound();
 
-            return Ok(CreateDto(_settingsService.Get(), _currentUserService.SteamId));
+            return Ok(CreateDto(_settingsService.Get()));
         }
 
         [HttpPut]
         public IActionResult UpdateSettings([FromBody] UpdateSettingsRequest? request)
         {
+            if (_mode != AppMode.Desktop)
+                return NotFound();
+
             if (request is null)
                 return BadRequest("Settings are required.");
-
-            if (IsWebMode())
-                return NotFound();
 
             var steamId = request.SteamId?.Trim();
             if (!string.IsNullOrEmpty(steamId) && !SteamId64Pattern.IsMatch(steamId))
@@ -56,7 +54,7 @@ namespace Sav.WebApp.Controllers
 
             _settingsService.Save(settings);
 
-            return Ok(CreateDto(settings, _currentUserService.SteamId));
+            return Ok(CreateDto(settings));
         }
 
         private static int NormalizeInterval(int minutes)
@@ -67,9 +65,7 @@ namespace Sav.WebApp.Controllers
             return Math.Min(minutes, MaxAutoUpdateIntervalMinutes);
         }
 
-        private bool IsWebMode() => _configuration.GetValue<AppMode>("AppMode", AppMode.Desktop) == AppMode.Web;
-
-        private SettingsDto CreateDto(UserSettings settings, string? requestSteamId)
+        private static SettingsDto CreateDto(UserSettings settings)
         {
             return new SettingsDto
             {

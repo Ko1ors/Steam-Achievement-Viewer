@@ -24,6 +24,55 @@ namespace Sav.Tests
         };
 
         [Fact]
+        public void GetProgress_QueuedBeforeFirstWorker_ReportsOnlySelectedUser()
+        {
+            var tracker = CreateTracker(out var queue);
+            queue.Add(MakeUserGame(UserB, "10"));
+            queue.Add(MakeUserGame(UserA, "20"));
+
+            var progress = tracker.GetProgress(UserA);
+
+            Assert.Equal(UserA, progress.SteamId);
+            Assert.True(progress.IsRunning);
+            Assert.Equal(1, progress.QueueSize);
+            Assert.Equal(1, progress.TotalGames);
+        }
+
+        [Fact]
+        public void GetProgress_NewQueueDoesNotShowPreviousBatch()
+        {
+            var tracker = CreateTracker(out var queue);
+            tracker.OnGameProcessingStarted(UserA);
+            tracker.OnGameProcessed(UserA, "Previous game");
+            queue.Add(MakeUserGame(UserA, "20"));
+
+            var progress = tracker.GetProgress(UserA);
+
+            Assert.True(progress.IsRunning);
+            Assert.Equal(0, progress.ProcessedGames);
+            Assert.Null(progress.FinishedAt);
+            Assert.Null(progress.LastGameName);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(" ")]
+        public void GetProgress_MissingSelection_DoesNotReturnAggregate(string? steamId)
+        {
+            var tracker = CreateTracker(out var queue);
+            tracker.OnGameProcessingStarted(UserA);
+            tracker.OnGameProcessed(UserA, "Game A");
+            queue.Add(MakeUserGame(UserB, "10"));
+
+            var progress = tracker.GetProgress(steamId);
+
+            Assert.False(progress.IsRunning);
+            Assert.Equal(0, progress.QueueSize);
+            Assert.Equal(0, progress.ProcessedGames);
+            Assert.Null(progress.LastGameName);
+        }
+
+        [Fact]
         public void GetProgress_IsPerUser()
         {
             var tracker = CreateTracker(out var queue);

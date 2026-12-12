@@ -1,7 +1,6 @@
 using Sav.Common;
 using Sav.Common.Interfaces;
 using Sav.Common.Services;
-using Sav.Infrastructure.Entities;
 
 namespace Sav.WebApp.Services
 {
@@ -14,13 +13,13 @@ namespace Sav.WebApp.Services
         private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
 
         private readonly IServiceScopeFactory _scopeFactory;
-        private readonly IConfiguration _configuration;
+        private readonly AppMode _mode;
         private readonly ILogger<AutoUpdateBackgroundService> _logger;
 
-        public AutoUpdateBackgroundService(IServiceScopeFactory scopeFactory, IConfiguration configuration, ILogger<AutoUpdateBackgroundService> logger)
+        public AutoUpdateBackgroundService(IServiceScopeFactory scopeFactory, AppMode mode, ILogger<AutoUpdateBackgroundService> logger)
         {
             _scopeFactory = scopeFactory;
-            _configuration = configuration;
+            _mode = mode;
             _logger = logger;
         }
 
@@ -44,7 +43,7 @@ namespace Sav.WebApp.Services
                 var settings = settingsService.Get();
                 var interval = TimeSpan.FromMinutes(Math.Max(1, settings.AutoUpdateIntervalMinutes));
 
-                if (GetAppMode() == AppMode.Web)
+                if (_mode == AppMode.Web)
                 {
                     var userRepository = scope.ServiceProvider.GetRequiredService<IUserEntityRepository>();
                     foreach (var user in userRepository.GetUsersForAutoUpdate())
@@ -95,11 +94,6 @@ namespace Sav.WebApp.Services
             userRepository?.SetLastAutoUpdateUtc(steamId, DateTime.UtcNow);
             _logger.LogInformation("Auto update finished for {SteamId}, profile {ProfileResult}", steamId, profileResult);
             stoppingToken.ThrowIfCancellationRequested();
-        }
-
-        private AppMode GetAppMode()
-        {
-            return _configuration.GetValue<AppMode>("AppMode", AppMode.Desktop);
         }
     }
 }

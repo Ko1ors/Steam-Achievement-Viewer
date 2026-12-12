@@ -136,7 +136,7 @@ namespace Sav.Common.Repositories
             _context.SaveChanges();
         }
 
-        public void AddOrUpdate(TEntity entity)
+        public virtual void AddOrUpdate(TEntity entity)
         {
             var existingEntity = _context.Set<TEntity>().Find(entity.GetKeys());
 

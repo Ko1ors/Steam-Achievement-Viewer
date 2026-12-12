@@ -24,6 +24,25 @@ namespace Sav.Common.Repositories
             _mapper = mapper;
         }
 
+        public override void AddOrUpdate(UserEntity entity)
+        {
+            var existing = _context.Users.Find(entity.SteamID64);
+            if (existing is null)
+            {
+                Add(entity);
+                return;
+            }
+
+            // Steam profiles do not own local timestamps. Exclude them from the UPDATE even
+            // if the background service recorded a newer value after this profile was read.
+            var entry = _context.Entry(existing);
+            entry.CurrentValues.SetValues(entity);
+            entry.Property(u => u.LastAutoUpdateUtc).IsModified = false;
+            entry.Property(u => u.Inserted).IsModified = false;
+            existing.Updated = DateTime.Now;
+            _context.SaveChanges();
+        }
+
         public IEnumerable<UserGameEntity> GetGamesToQueue(string userId, TimeSpan resyncInterval, TimeSpan failedSyncRetryInterval)
         {
             var resyncCutoff = DateTime.Now - resyncInterval;

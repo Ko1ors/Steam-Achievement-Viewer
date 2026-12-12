@@ -48,6 +48,22 @@ public class UserEntityRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void ProfileRefresh_PreservesLocalTimestamps()
+    {
+        var stamp = new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
+        var inserted = stamp.AddDays(-1);
+        _context.Users.Single(u => u.SteamID64 == UserA).Inserted = inserted;
+        _repository.SetLastAutoUpdateUtc(UserA, stamp);
+
+        _repository.AddOrUpdate(MakeUser(UserA, "Renamed"));
+
+        var saved = _repository.GetUsersForAutoUpdate().Single(u => u.SteamID64 == UserA);
+        Assert.Equal("Renamed", saved.SteamID);
+        Assert.Equal(stamp, saved.LastAutoUpdateUtc);
+        Assert.Equal(inserted, saved.Inserted);
+    }
+
+    [Fact]
     public void PerGameClosest_OtherPlayersUnlock_DoesNotHideLocked()
     {
         var forA = _repository.GetUserGameClosestAchievements(UserA, ShareGame).Select(a => a.Apiname).ToList();
