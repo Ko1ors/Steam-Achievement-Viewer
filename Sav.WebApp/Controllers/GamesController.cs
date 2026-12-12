@@ -7,10 +7,22 @@ namespace Sav.WebApp.Controllers
     public class GamesController : ExtendedControllerBase
     {
         private readonly IGameAchievementsService _gameAchievementsService;
+        private readonly IGameCoverService _gameCoverService;
 
-        public GamesController(IGameAchievementsService gameAchievementsService)
+        public GamesController(IGameAchievementsService gameAchievementsService, IGameCoverService gameCoverService)
         {
             _gameAchievementsService = gameAchievementsService;
+            _gameCoverService = gameCoverService;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetGameCover([FromQuery] string? appid)
+        {
+            var coverUrl = await _gameCoverService.GetCoverUrlAsync(appid);
+            if (coverUrl is null)
+                return NotFound();
+
+            return Redirect(coverUrl);
         }
 
         [HttpGet]
