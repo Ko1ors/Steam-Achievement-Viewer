@@ -32,6 +32,30 @@ namespace Sav.WebApp.Controllers
         }
 
         [HttpGet()]
+        public async Task<IActionResult> GetAchievements([FromQuery] string? steamId, [FromQuery] string? appId, [FromQuery] bool locked = true,
+            [FromQuery] string? search = null, [FromQuery] AchievementSort sort = AchievementSort.GlobalRateDesc,
+            [FromQuery] int page = 1, [FromQuery] int count = 50)
+        {
+            var query = new AchievementsQuery
+            {
+                AppId = string.IsNullOrWhiteSpace(appId) ? null : appId,
+                LockedOnly = locked,
+                Search = search,
+                Sort = sort,
+                Page = page,
+                Count = count,
+            };
+
+            return Ok(await _gameAchievementsService.GetAchievementsPageAsync(steamId, query));
+        }
+
+        [HttpGet()]
+        public IActionResult GetAchievementGames([FromQuery] string? steamId)
+        {
+            return Ok(_gameAchievementsService.GetAchievementGames(steamId));
+        }
+
+        [HttpGet()]
         public IActionResult GetCompletedAchievementsCount([FromQuery] string? steamId)
         {
             return Ok(_gameAchievementsService.GetCompletedAchievementsCount(steamId));

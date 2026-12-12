@@ -1,4 +1,4 @@
-import { AchievementComposite } from "@/models/API/AchievementComposite";
+﻿import { AchievementComposite } from "@/models/API/AchievementComposite";
 import { CompletedGameComposite } from "@/models/API/CompletedGameComposite";
 import { CompletionGameComposite } from "@/models/API/CompletionGameComposite";
 import { CurrentUser } from "@/models/API/CurrentUser";
@@ -10,6 +10,7 @@ import { GameSyncStatusPage } from "@/models/API/GameSyncStatus";
 import { SyncProgress } from "@/models/API/SyncProgress";
 import { UserProfile } from "@/models/API/UserProfile";
 import { UserSettings } from "@/models/API/UserSettings";
+import type { AchievementGameOption, AchievementsPage, AchievementsQueryParams } from "@/models/API/AchievementsPage";
 import { notifyError } from "@/helpers/notifications";
 
 // VITE_SERVICE_API_URL only applies to the Vite dev server. Packaged builds are always served by
@@ -72,6 +73,18 @@ export const getRarestAchievementsAsync = async function(steamId?: string, page:
 
 export const getLatestAchievementsAsync = async function(steamId?: string, page: number = 1, count: number = 100, silent: boolean = false) : Promise<Response<AchievementComposite[]>> {
     const response = await getAsync<AchievementComposite[]>(apiUrl + "/achievements/GetLatestAchievements" + toQueryString({ steamId, page, count }), { silent });
+    return response;
+}
+export const getAchievementsAsync = async function(params: AchievementsQueryParams = {}) : Promise<Response<AchievementsPage>> {
+    const { steamId, appId, locked = true, search, sort, page = 1, count = 50, silent = false } = params;
+    const response = await getAsync<AchievementsPage>(
+        apiUrl + "/achievements/GetAchievements" + toQueryString({ steamId, appId, locked, search, sort, page, count }),
+        { silent });
+    return response;
+}
+
+export const getAchievementGamesAsync = async function(steamId?: string, silent: boolean = false) : Promise<Response<AchievementGameOption[]>> {
+    const response = await getAsync<AchievementGameOption[]>(apiUrl + "/achievements/GetAchievementGames" + toQueryString({ steamId }), { silent });
     return response;
 }
 

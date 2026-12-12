@@ -35,5 +35,9 @@ namespace Sav.Common.Interfaces
         Task<PagedResult<CompletedGameComposite>> GetPagedUserCompletedGamesAsync(string userId, int take, int skip);
 
         int GetUserTotalAchievementsCount(string userId);
+
+        Task<AchievementsPage> GetUserAchievementsPageAsync(string userId, AchievementsQuery query);
+
+        IEnumerable<AchievementGameOption> GetUserAchievementGames(string userId);
     }
 }

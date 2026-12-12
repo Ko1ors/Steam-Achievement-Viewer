@@ -75,6 +75,16 @@ namespace Sav.Common.Services
             return await _userRepository.GetPagedUserCompletedGamesAsync(ResolveSteamId(steamId), take, skip);
         }
 
+        public Task<AchievementsPage> GetAchievementsPageAsync(string? steamId, AchievementsQuery query)
+        {
+            return _userRepository.GetUserAchievementsPageAsync(ResolveSteamId(steamId), query);
+        }
+
+        public IEnumerable<AchievementGameOption> GetAchievementGames(string? steamId)
+        {
+            return _userRepository.GetUserAchievementGames(ResolveSteamId(steamId));
+        }
+
         private string ResolveSteamId(string? steamId) => steamId ?? _steamService.GetUserId() ?? string.Empty;
     }
 }
