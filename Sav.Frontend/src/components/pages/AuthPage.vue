@@ -89,17 +89,19 @@ const signInAsync = async () => {
 
     busy.value = true;
 
-    // Web identity is the X-Steam-Id header; persist it before any request so the server
-    // resolves this browser to the entered user (and reloads keep the selection).
-    setStoredSteamId(id);
-    currentUser.steamId = id;
-
     try {
-        const failure = await syncSteamIdAsync(id, stage => setStatus(STAGE_MESSAGES[stage]));
+        const failure = await syncSteamIdAsync(
+            id,
+            stage => setStatus(STAGE_MESSAGES[stage]),
+            validatedId => {
+                // Persist only after profile validation, before the queue call needs the header.
+                setStoredSteamId(validatedId);
+                currentUser.steamId = validatedId;
+            });
 
         if (failure) {
-            // The profile step may already have saved the Steam ID, so refresh the shell state
-            // before reporting a later failure (e.g. the missing API key) and pointing at Settings.
+            // A validated profile may already have been persisted (games/queue failures);
+            // refresh the shell state before reporting the failure.
             await currentUser.loadAsync(true);
             setStatus(describeFailure(failure), true);
             return;
