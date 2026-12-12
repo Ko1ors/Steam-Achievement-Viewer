@@ -51,16 +51,23 @@ namespace Sav.Common.Services
             }
         }
 
-        public async Task<string> SendGetRequest(string requestUrl)
+        private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+        public Task<string> SendGetRequest(string requestUrl) => SendGetRequest(requestUrl, CancellationToken.None);
+
+        public async Task<string> SendGetRequest(string requestUrl, CancellationToken cancellationToken)
         {
             try
             {
-                using var client = new HttpClient();
-                var response = await client.GetAsync(requestUrl);
+                using var response = await HttpClient.GetAsync(requestUrl, cancellationToken);
                 response.EnsureSuccessStatusCode();
                 Log.Logger.Information("Request successful, {RequestUrl}", Regex.Replace(requestUrl, ApiKeyParameterPattern, "***"));
-                return await response.Content.ReadAsStringAsync();
+                return await response.Content.ReadAsStringAsync(cancellationToken);
 
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception e)
             {

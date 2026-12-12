@@ -7,7 +7,7 @@
       rel="noopener noreferrer"
       tabindex="-1"
       :aria-label="`${game.name} on Steam`">
-      <GameCoverImage :sources="[coverUrl, game.gameLogoSmall, game.gameIcon]" :alt="game.name">
+      <GameCoverImage :sources="[coverUrl, gameCoverUrl(game.appID), game.gameLogoSmall, game.gameIcon]" :alt="game.name">
         <template #fallback>
           <span class="game-cover-fallback" aria-hidden="true">
             <i class="pi pi-desktop"></i>
@@ -61,6 +61,7 @@
 import { computed } from 'vue';
 import Button from 'primevue/button';
 import GameCoverImage from '@/components/shared/GameCoverImage.vue';
+import { gameCoverUrl } from '@/api/api';
 import type { CompletionGameComposite } from '@/models/API/CompletionGameComposite';
 
 const HEADER_IMAGE_URL = 'https://cdn.cloudflare.steamstatic.com/steam/apps';

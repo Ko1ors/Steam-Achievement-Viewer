@@ -57,6 +57,14 @@ export const getEasiestGamesToCompleteAsync = async function(steamId?: string, p
     return response;
 }
 
+/**
+ * Last-resort cover source for apps whose legacy ".../steam/apps/{appId}/header.jpg" URL no longer
+ * exists. The endpoint resolves the hashed store asset URL and redirects to it.
+ */
+export const gameCoverUrl = function(appId?: string) : string | undefined {
+    return appId ? apiUrl + "/games/GetGameCover" + toQueryString({ appid: appId }) : undefined;
+}
+
 export const getRarestAchievementsAsync = async function(steamId?: string, page: number = 1, count: number = 100, silent: boolean = false) : Promise<Response<AchievementComposite[]>> {
     const response = await getAsync<AchievementComposite[]>(apiUrl + "/achievements/GetRarestAchievements" + toQueryString({ steamId, page, count }), { silent });
     return response;

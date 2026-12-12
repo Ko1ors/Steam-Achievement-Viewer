@@ -188,7 +188,7 @@
                             :to="PageTypes.CompletedGames" class="completed-card">
                             <div class="completed-cover">
                                 <GameCoverImage
-                                    :sources="[game.logoUrl, game.game.gameLogoSmall, game.game.gameIcon]"
+                                    :sources="[game.logoUrl, gameCoverUrl(game.game.appID), game.game.gameLogoSmall, game.game.gameIcon]"
                                     :alt="game.game.name">
                                     <template #fallback>
                                         <span class="completed-fallback">
@@ -255,6 +255,7 @@ import {
     getCompletedGamesAsync,
     getLatestAchievementsAsync,
     getRarestAchievementsAsync,
+    gameCoverUrl,
 } from '@/api/api';
 import type { AchievementComposite } from '@/models/API/AchievementComposite';
 import type { CompletedGameComposite } from '@/models/API/CompletedGameComposite';

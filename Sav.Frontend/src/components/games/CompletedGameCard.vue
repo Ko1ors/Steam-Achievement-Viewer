@@ -5,7 +5,7 @@
           <div class="game-container">
             <div class="game-image">
               <GameCoverImage
-                :sources="[game.logoUrl, game.game?.gameLogoSmall, game.game?.gameIcon]"
+                :sources="[game.logoUrl, gameCoverUrl(game.game?.appID), game.game?.gameLogoSmall, game.game?.gameIcon]"
                 alt="Game logo"
                 img-class="w-full h-full object-contain">
                 <template #fallback>
@@ -59,6 +59,7 @@
   import Card from 'primevue/card';
   import ProgressBar from 'primevue/progressbar';
   import GameCoverImage from '@/components/shared/GameCoverImage.vue';
+  import { gameCoverUrl } from '@/api/api';
   
   // Props
   const props = defineProps({
