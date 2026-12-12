@@ -1,6 +1,8 @@
 using Sav.Common.Interfaces;
 using Sav.Common.Models;
 using Sav.Infrastructure.Entities;
+using System;
+using System.Collections.Generic;
 
 namespace Sav.Common.Services
 {
@@ -8,86 +10,167 @@ namespace Sav.Common.Services
     {
         private readonly object _lock = new();
         private readonly IQueueService<UserGameEntity> _queueService;
-
-        private int _activeWorkers;
-        private int _processedGames;
-        private int _totalGames;
-        private bool _isRunning;
-        private string? _lastGameName;
-        private DateTime? _startedAt;
-        private DateTime? _finishedAt;
+        private readonly Dictionary<string, TrackerState> _states = new(StringComparer.Ordinal);
 
         public AchievementsSyncTrackerService(IQueueService<UserGameEntity> queueService)
         {
             _queueService = queueService;
         }
 
-        public AchievementsSyncProgress GetProgress()
+        public AchievementsSyncProgress GetProgress(string? steamId = null)
         {
             lock (_lock)
             {
-                return new AchievementsSyncProgress
-                {
-                    IsRunning = _isRunning || _activeWorkers > 0 || _queueService.Size > 0,
-                    TotalGames = _totalGames,
-                    ProcessedGames = _processedGames,
-                    QueueSize = _queueService.Size,
-                    LastGameName = _lastGameName,
-                    StartedAt = _startedAt,
-                    FinishedAt = _finishedAt
-                };
+                if (!string.IsNullOrWhiteSpace(steamId) && _states.TryGetValue(steamId, out var state))
+                    return ToProgress(state, CountQueuedForUser(steamId));
+
+                if (!string.IsNullOrWhiteSpace(steamId))
+                    return new AchievementsSyncProgress { QueueSize = CountQueuedForUser(steamId) };
+
+                var total = new TrackerState();
+                foreach (var pair in _states)
+                    Merge(total, pair.Value);
+
+                return ToProgress(total, _queueService.Size);
             }
         }
 
-        public void OnGameProcessingStarted()
+        public void OnGameProcessingStarted(string? steamId)
         {
             lock (_lock)
             {
-                if (!_isRunning)
+                var state = GetOrCreateState(steamId);
+                if (!state.IsRunning)
                 {
-                    _isRunning = true;
-                    _processedGames = 0;
-                    _totalGames = _queueService.Size + 1;
-                    _lastGameName = null;
-                    _startedAt = DateTime.Now;
-                    _finishedAt = null;
+                    state.IsRunning = true;
+                    state.ProcessedGames = 0;
+                    state.TotalGames = CountQueuedForUser(steamId) + 1;
+                    state.LastGameName = null;
+                    state.StartedAt = DateTime.Now;
+                    state.FinishedAt = null;
                 }
 
-                _activeWorkers++;
-                _totalGames = Math.Max(_totalGames, _processedGames + _activeWorkers + _queueService.Size);
+                state.ActiveWorkers++;
+                state.TotalGames = Math.Max(state.TotalGames, state.ProcessedGames + state.ActiveWorkers + CountQueuedForUser(steamId));
             }
         }
 
-        public void OnGameProcessed(string? gameName)
+        public void OnGameProcessed(string? steamId, string? gameName)
         {
             lock (_lock)
             {
-                _processedGames++;
+                var state = GetOrCreateState(steamId);
+                state.ProcessedGames++;
                 if (!string.IsNullOrWhiteSpace(gameName))
-                    _lastGameName = gameName;
+                    state.LastGameName = gameName;
 
-                CompleteGame();
+                CompleteGame(state, steamId);
             }
         }
 
-        public void OnGameProcessingFailed()
+        public void OnGameProcessingFailed(string? steamId)
         {
             lock (_lock)
             {
-                CompleteGame();
+                var state = GetOrCreateState(steamId);
+                CompleteGame(state, steamId);
             }
         }
 
-        private void CompleteGame()
+        private TrackerState GetOrCreateState(string? steamId)
         {
-            _activeWorkers = Math.Max(0, _activeWorkers - 1);
-            _totalGames = Math.Max(_totalGames, _processedGames + _activeWorkers + _queueService.Size);
-
-            if (_activeWorkers == 0 && _queueService.Size == 0)
+            var key = string.IsNullOrWhiteSpace(steamId) ? string.Empty : steamId;
+            if (!_states.TryGetValue(key, out var state))
             {
-                _isRunning = false;
-                _finishedAt = DateTime.Now;
+                state = new TrackerState { SteamId = string.IsNullOrWhiteSpace(steamId) ? null : steamId };
+                _states[key] = state;
             }
+
+            return state;
+        }
+
+        private void CompleteGame(TrackerState state, string? steamId)
+        {
+            state.ActiveWorkers = Math.Max(0, state.ActiveWorkers - 1);
+            state.TotalGames = Math.Max(state.TotalGames, state.ProcessedGames + state.ActiveWorkers + CountQueuedForUser(steamId));
+
+            if (state.ActiveWorkers == 0 && CountQueuedForUser(steamId) == 0)
+            {
+                state.IsRunning = false;
+                state.FinishedAt = DateTime.Now;
+            }
+        }
+
+        private int CountQueuedForUser(string? steamId)
+        {
+            if (string.IsNullOrWhiteSpace(steamId))
+                return _queueService.Size;
+
+            return _queueService.CountWhere(item => string.Equals(item.UserId, steamId, StringComparison.Ordinal));
+        }
+
+        private AchievementsSyncProgress ToProgress(TrackerState state, int queueSize)
+        {
+            return new AchievementsSyncProgress
+            {
+                SteamId = state.SteamId,
+                IsRunning = state.IsRunning || state.ActiveWorkers > 0 || queueSize > 0,
+                TotalGames = state.TotalGames,
+                ProcessedGames = state.ProcessedGames,
+                QueueSize = queueSize,
+                LastGameName = state.LastGameName,
+                StartedAt = state.StartedAt,
+                FinishedAt = state.FinishedAt
+            };
+        }
+
+        private static void Merge(TrackerState target, TrackerState source)
+        {
+            target.ActiveWorkers += source.ActiveWorkers;
+            target.ProcessedGames += source.ProcessedGames;
+            target.TotalGames += source.TotalGames;
+            target.IsRunning |= source.IsRunning;
+            target.LastGameName = source.LastGameName ?? target.LastGameName;
+            target.StartedAt = Earlier(target.StartedAt, source.StartedAt);
+            target.FinishedAt = Later(target.FinishedAt, source.FinishedAt);
+            target.SteamId = null;
+        }
+
+        private static DateTime? Earlier(DateTime? first, DateTime? second)
+        {
+            if (first is null)
+                return second;
+            if (second is null)
+                return first;
+            return first <= second ? first : second;
+        }
+
+        private static DateTime? Later(DateTime? first, DateTime? second)
+        {
+            if (first is null)
+                return second;
+            if (second is null)
+                return first;
+            return first >= second ? first : second;
+        }
+
+        private sealed class TrackerState
+        {
+            public string? SteamId { get; set; }
+
+            public int ActiveWorkers { get; set; }
+
+            public int ProcessedGames { get; set; }
+
+            public int TotalGames { get; set; }
+
+            public bool IsRunning { get; set; }
+
+            public string? LastGameName { get; set; }
+
+            public DateTime? StartedAt { get; set; }
+
+            public DateTime? FinishedAt { get; set; }
         }
     }
 }

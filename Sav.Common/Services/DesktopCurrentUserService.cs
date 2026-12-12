@@ -4,11 +4,11 @@ using System;
 
 namespace Sav.Common.Services
 {
-    public class CurrentUserService : ICurrentUserService
+    public class DesktopCurrentUserService : ICurrentUserService
     {
         private readonly ISettingsService _settingsService;
 
-        public CurrentUserService(ISettingsService settingsService)
+        public DesktopCurrentUserService(ISettingsService settingsService)
         {
             _settingsService = settingsService;
         }

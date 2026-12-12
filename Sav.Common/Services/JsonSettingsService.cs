@@ -20,6 +20,12 @@ namespace Sav.Common.Services
             _filePath = filePath;
         }
 
+        public static string GetDefaultPath()
+        {
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(localAppData, "SteamAchievementViewer", "settings.json");
+        }
+
         public UserSettings Get()
         {
             lock (_syncRoot)

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Sav.Common;
 using Sav.Common.Interfaces;
 using Sav.Common.Models;
 using Sav.Common.Models.DTOs;
@@ -15,16 +16,18 @@ namespace Sav.WebApp.Controllers
         private readonly IGameAchievementsService _gameAchievementsService;
         private readonly IAchievementsSyncTrackerService _syncTracker;
         private readonly IUserEntityRepository _userRepository;
+        private readonly IConfiguration _configuration;
 
         public SteamController(ISteamService steamService, IQueueService<UserGameEntity> queueService,
             IGameAchievementsService gameAchievementsService, IAchievementsSyncTrackerService syncTracker,
-            IUserEntityRepository userRepository)
+            IUserEntityRepository userRepository, IConfiguration configuration)
         {
             _steamService = steamService;
             _queueService = queueService;
             _gameAchievementsService = gameAchievementsService;
             _syncTracker = syncTracker;
             _userRepository = userRepository;
+            _configuration = configuration;
         }
 
         [HttpGet("isLogged")]
@@ -45,20 +48,22 @@ namespace Sav.WebApp.Controllers
             if (string.IsNullOrWhiteSpace(request?.SteamId))
                 return BadRequest("Steam ID is required.");
 
-            _steamService.LoadProfile(request.SteamId);
-            return Ok(CreateCurrentUserDto());
+            var steamId = request.SteamId.Trim();
+            _steamService.LoadProfile(steamId);
+            return Ok(CreateCurrentUserDto(steamId));
         }
 
-        private CurrentUserDto CreateCurrentUserDto()
+        private CurrentUserDto CreateCurrentUserDto(string? steamId = null)
         {
-            var steamId = _steamService.GetUserId();
+            steamId ??= _steamService.GetUserId();
 
             return new CurrentUserDto
             {
-                IsLoggedIn = _steamService.IsLogged(),
+                AppMode = _configuration.GetValue<AppMode>("AppMode", AppMode.Desktop).ToString(),
+                IsLoggedIn = !string.IsNullOrWhiteSpace(steamId),
                 SteamId = steamId,
                 Profile = BuildProfile(steamId),
-                QueueSize = _queueService.Size,
+                QueueSize = _queueService.CountWhere(item => string.Equals(item.UserId, steamId, StringComparison.Ordinal)),
             };
         }
 
@@ -146,13 +151,14 @@ namespace Sav.WebApp.Controllers
         [HttpGet("queueSize")]
         public IActionResult GetQueueSize()
         {
-            return Ok(_queueService.Size);
+            var steamId = _steamService.GetUserId();
+            return Ok(_queueService.CountWhere(item => string.Equals(item.UserId, steamId, StringComparison.Ordinal)));
         }
 
         [HttpGet("syncProgress")]
         public IActionResult GetSyncProgress()
         {
-            return Ok(_syncTracker.GetProgress());
+            return Ok(_syncTracker.GetProgress(_steamService.GetUserId()));
         }
 
         [HttpGet("gameSyncStatus")]
@@ -165,7 +171,7 @@ namespace Sav.WebApp.Controllers
 
             var result = await _userRepository.GetGameSyncStatusAsync(steamId, page, count, search, status);
 
-            var progress = _syncTracker.GetProgress();
+            var progress = _syncTracker.GetProgress(steamId);
             result.IsRunning = progress.IsRunning;
             result.QueueSize = progress.QueueSize;
 

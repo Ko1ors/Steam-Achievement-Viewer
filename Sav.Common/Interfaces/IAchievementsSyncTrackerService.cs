@@ -4,12 +4,12 @@ namespace Sav.Common.Interfaces
 {
     public interface IAchievementsSyncTrackerService
     {
-        AchievementsSyncProgress GetProgress();
+        AchievementsSyncProgress GetProgress(string? steamId = null);
 
-        void OnGameProcessingStarted();
+        void OnGameProcessingStarted(string? steamId);
 
-        void OnGameProcessed(string? gameName);
+        void OnGameProcessed(string? steamId, string? gameName);
 
-        void OnGameProcessingFailed();
+        void OnGameProcessingFailed(string? steamId);
     }
 }

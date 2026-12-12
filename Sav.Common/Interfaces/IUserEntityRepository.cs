@@ -12,6 +12,10 @@ namespace Sav.Common.Interfaces
 
         void SetGameSyncStatus(string userId, string appId, GameSyncStatus status, string? error);
 
+        IReadOnlyList<UserEntity> GetUsersForAutoUpdate();
+
+        void SetLastAutoUpdateUtc(string userId, DateTime utc);
+
         void ResetInterruptedSyncs();
 
         IEnumerable<AchievementComposite> GetUserAchievementComposites(string userId);

@@ -4,6 +4,8 @@
     {
         int Size { get; }
 
+        int CountWhere(Func<T, bool> predicate);
+
         void Add(T item);
 
         void Add(IEnumerable<T> items);
