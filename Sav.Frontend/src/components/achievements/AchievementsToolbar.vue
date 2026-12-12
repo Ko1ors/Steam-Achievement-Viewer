@@ -62,9 +62,9 @@ function onClearSearch() {
 .achievements-toolbar {
     flex-shrink: 0;
     padding: 10px 16px;
-    border-bottom: 1px solid var(--sav-border, #34313f);
-    background-color: var(--sav-panel, #1c1b22);
-    color: var(--sav-text, #f2f1f6);
+    border-bottom: 1px solid var(--sav-border, #282932);
+    background-color: var(--sav-panel, #15161e);
+    color: var(--sav-text, #f5f5fb);
 }
 
 .toolbar-row {
@@ -75,7 +75,7 @@ function onClearSearch() {
 }
 
 .toolbar-subtitle {
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
 }
@@ -95,7 +95,7 @@ function onClearSearch() {
     left: 12px;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 12px;
     pointer-events: none;
 }
@@ -105,19 +105,19 @@ function onClearSearch() {
     min-height: 44px;
     padding: 0 38px 0 34px;
     box-sizing: border-box;
-    border: 1px solid var(--sav-border, #34313f);
+    border: 1px solid var(--sav-border, #282932);
     border-radius: 6px;
-    background-color: var(--sav-bg, #141318);
-    color: var(--sav-text, #f2f1f6);
+    background-color: var(--sav-bg, #101116);
+    color: var(--sav-text, #f5f5fb);
     font: inherit;
     font-size: 14px;
 
     &::placeholder {
-        color: var(--sav-text-muted, #9894a8);
+        color: var(--sav-text-muted, #a4a6b6);
     }
 
     &:focus-visible {
-        outline: 2px solid var(--sav-accent, #7c4dff);
+        outline: 2px solid var(--sav-accent, #a588ff);
         outline-offset: 1px;
     }
 }
@@ -136,18 +136,18 @@ function onClearSearch() {
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     cursor: pointer;
 
     &:hover {
-        background-color: var(--sav-panel-raised, #26242f);
-        color: var(--sav-text, #f2f1f6);
+        background-color: var(--sav-panel-raised, #262430);
+        color: var(--sav-text, #f5f5fb);
     }
 }
 
 .toolbar-result-note {
     margin: 8px 0 0;
-    color: var(--sav-text-muted, #9894a8);
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 12px;
 }
 

@@ -91,14 +91,14 @@ const openStatsPage = () => {
   align-items: center;
   gap: 16px;
   padding: 12px;
-  border: 1px solid #2a475e;
+  border: 1px solid var(--sav-border, #282932);
   border-radius: 6px;
-  background-color: #1b2838;
+  background-color: var(--sav-panel, #15161e);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    border-color: #3a5a78;
-    background-color: #1e2d40;
+    border-color: var(--sav-input-border, #4d4c5e);
+    background-color: var(--sav-hover, #3a3a48);
   }
 
   @include media-breakpoint-down(md) {
@@ -119,7 +119,7 @@ const openStatsPage = () => {
   overflow: hidden;
   aspect-ratio: 460 / 215;
   border-radius: 4px;
-  background-color: #16202d;
+  background-color: var(--sav-panel-raised, #262430);
 
   img {
     display: block;
@@ -135,7 +135,7 @@ const openStatsPage = () => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: #4a6b85;
+  color: var(--sav-text-faint, #8b8d9c);
   font-size: 28px;
 }
 
@@ -150,7 +150,7 @@ const openStatsPage = () => {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
-  color: #ffffff;
+  color: var(--sav-text, #f5f5fb);
   font-family: 'Arial Black', Arial, sans-serif;
   font-size: 17px;
   font-weight: 700;
@@ -163,7 +163,7 @@ const openStatsPage = () => {
     text-decoration: none;
 
     &:hover {
-      color: #66c0f4;
+      color: var(--sav-accent, #a588ff);
     }
   }
 }
@@ -179,7 +179,7 @@ const openStatsPage = () => {
   }
 
   dt {
-    color: #8f98a0;
+    color: var(--sav-text-muted, #a4a6b6);
     font-size: 11px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -187,7 +187,7 @@ const openStatsPage = () => {
 
   dd {
     margin: 3px 0 0;
-    color: #c7d5e0;
+    color: var(--sav-text-soft, #a4a6b6);
     font-size: 15px;
     font-weight: 600;
   }

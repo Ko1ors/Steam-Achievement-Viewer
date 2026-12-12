@@ -11,6 +11,11 @@
       </div>
     </div>
 
+    <p v-if="loadError && completedGames.length && !loading" class="list-state" role="alert">
+      Could not load more games.
+      <Button label="Try again" class="retry-button" size="large" :loading="loading" @click="retryLoad" />
+    </p>
+
     <div class="load-more-container flex justify-content-center p-3" v-if="isMoreGameAvailable && completedGames.length">
       <Button label="Load more" class="w-full max-w-sm" size="large" :loading="loading" @click="loadMoreGames" />
     </div>
@@ -111,7 +116,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
   display: flex;
   flex-direction: column;
   height: 100%;
-  background-color: #171A21;
+  background-color: var(--sav-bg, #101116);
 }
 
 .game-list {
@@ -122,7 +127,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 .list-state {
   padding: 32px 20px;
   text-align: center;
-  color: #8f98a0;
+  color: var(--sav-text-muted, #a4a6b6);
 
   .retry-button {
     display: block;
@@ -132,11 +137,11 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 
 .load-more-container {
   height: 60px;
-  background-color: #171A21;
+  background-color: var(--sav-bg, #101116);
 }
 
 :deep(.p-virtualscroller) {
-  background-color: #171A21;
+  background-color: var(--sav-bg, #101116);
   border: none;
 }
 
