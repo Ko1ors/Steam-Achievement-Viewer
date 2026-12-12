@@ -1,5 +1,7 @@
 using AutoMapper;
 using ElectronNET.API;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Sav.Common;
@@ -9,6 +11,7 @@ using Sav.Common.Services;
 using Sav.Infrastructure;
 using Sav.WebApp.Services;
 using Serilog;
+using System.Reflection;
 
 namespace Sav.WebApp
 {
@@ -16,12 +19,6 @@ namespace Sav.WebApp
     {
         public async Task ConfigureAsync(string[] args)
         {
-            Log.Logger = new LoggerConfiguration()
-                .WriteTo.File(Path.Combine(AppContext.BaseDirectory, "logs", "log-.log"),
-                    rollingInterval: RollingInterval.Day,
-                    outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level}] {SourceContext} {MemberName}() | {Message} {Exception}{NewLine}")
-                .CreateLogger();
-
             var builder = WebApplication.CreateBuilder(args);
             builder.Services.AddCors(o => o.AddPolicy("DefaultPolicy", builder =>
             {
@@ -33,15 +30,22 @@ namespace Sav.WebApp
 
             builder.WebHost.UseElectron(args);
             builder.Services.AddElectron();
-            builder.Services.AddControllers();
-
             var mode = HybridSupport.IsElectronActive
                 ? AppMode.Desktop
-                : builder.Configuration.GetValue<AppMode>("AppMode", AppMode.Desktop);
+                : builder.Configuration.GetValue<AppMode>("AppMode", AppMode.Web);
 
-            ConfigureServices(builder.Services, mode);
+            Log.Logger = new LoggerConfiguration()
+                .WriteTo.File(Path.Combine(AppContext.BaseDirectory, "logs", "log-.log"),
+                    rollingInterval: RollingInterval.Day,
+                    outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level}] {SourceContext} {MemberName}() | {Message} {Exception}{NewLine}")
+                .CreateLogger();
+
+            ConfigureServices(builder.Services, mode, builder.Configuration["Data:Directory"]);
 
             var app = builder.Build();
+
+            using (var scope = app.Services.CreateScope())
+                scope.ServiceProvider.GetRequiredService<SteamContext>().Database.Migrate();
 
             Log.Information("App mode: {AppMode}", mode);
             if (mode == AppMode.Desktop)
@@ -54,6 +58,24 @@ namespace Sav.WebApp
             if (app.Environment.IsDevelopment())
             {
                 app.UseCors("DefaultPolicy");
+            }
+
+            if (mode == AppMode.Web)
+            {
+                app.UseForwardedHeaders(new ForwardedHeadersOptions
+                {
+                    ForwardedHeaders = ForwardedHeaders.XForwardedProto
+                });
+                app.MapGet("/api/health", async (SteamContext context, ISettingsService settings) =>
+                {
+                    if (string.IsNullOrWhiteSpace(settings.Get().SteamApiKey) ||
+                        !await context.Database.CanConnectAsync())
+                        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+                    var version = typeof(Startup).Assembly
+                        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+                    return Results.Ok(new { status = "ready", version });
+                });
             }
 
             app.UseHttpsRedirection();
@@ -84,25 +106,33 @@ namespace Sav.WebApp
             app.WaitForShutdown();
         }
 
-        private void ConfigureServices(IServiceCollection services, AppMode mode)
+        private void ConfigureServices(IServiceCollection services, AppMode mode, string? databaseDirectory)
         {
             services.AddSavCoreServices();
+            services.AddControllers();
             // Keep the Electron override and the selected service lifetimes consistent for this host.
             services.AddSingleton(typeof(AppMode), mode);
+            services.AddHostedService<AchievementsSyncBackgroundService>();
 
             if (mode == AppMode.Desktop)
             {
+                services.AddTransient<SteamContext>();
                 services.AddDesktopState();
+                services.AddHostedService<AutoUpdateBackgroundService>();
             }
             else
             {
+                var directory = Directory.CreateDirectory(databaseDirectory ?? AppContext.BaseDirectory);
+                var connection = new SqliteConnectionStringBuilder
+                {
+                    DataSource = Path.Combine(directory.FullName, "sav.db")
+                }.ToString();
+                services.AddDbContext<SteamContext>(options => options.UseLazyLoadingProxies().UseSqlite(connection),
+                    contextLifetime: ServiceLifetime.Transient);
                 services.AddHttpContextAccessor();
-                services.AddSingleton<ISettingsService>(_ => new JsonSettingsService(GetSettingsFilePath()));
+                services.AddSingleton<ISettingsService, WebSettingsService>();
                 services.AddScoped<ICurrentUserService, RequestCurrentUserService>();
             }
-
-            services.AddHostedService<AchievementsSyncBackgroundService>();
-            services.AddHostedService<AutoUpdateBackgroundService>();
 
             services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 
@@ -113,18 +143,8 @@ namespace Sav.WebApp
                 configure.AddConsole();
             });
 
-            using (var context = new SteamContext())
-            {
-                context.Database.Migrate();
-            }
-
             var config = new MapperConfiguration(cfg => { cfg.AddProfile<MappingProfile>(); }).CreateMapper();
             config.ConfigurationProvider.AssertConfigurationIsValid();
-        }
-
-        private static string GetSettingsFilePath()
-        {
-            return JsonSettingsService.GetDefaultPath();
         }
     }
 }

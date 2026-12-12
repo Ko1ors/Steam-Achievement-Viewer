@@ -52,12 +52,14 @@ public class UserEntityRepositoryTests : IDisposable
     {
         var stamp = new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
         var inserted = stamp.AddDays(-1);
-        _context.Users.Single(u => u.SteamID64 == UserA).Inserted = inserted;
-        _repository.SetLastAutoUpdateUtc(UserA, stamp);
+        var existing = _context.Users.Single(u => u.SteamID64 == UserA);
+        existing.Inserted = inserted;
+        existing.LastAutoUpdateUtc = stamp;
+        _context.SaveChanges();
 
         _repository.AddOrUpdate(MakeUser(UserA, "Renamed"));
 
-        var saved = _repository.GetUsersForAutoUpdate().Single(u => u.SteamID64 == UserA);
+        var saved = _context.Users.AsNoTracking().Single(u => u.SteamID64 == UserA);
         Assert.Equal("Renamed", saved.SteamID);
         Assert.Equal(stamp, saved.LastAutoUpdateUtc);
         Assert.Equal(inserted, saved.Inserted);

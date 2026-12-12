@@ -33,8 +33,7 @@ namespace Sav.Common.Repositories
                 return;
             }
 
-            // Steam profiles do not own local timestamps. Exclude them from the UPDATE even
-            // if the background service recorded a newer value after this profile was read.
+            // Steam profile updates must preserve local timestamps.
             var entry = _context.Entry(existing);
             entry.CurrentValues.SetValues(entity);
             entry.Property(u => u.LastAutoUpdateUtc).IsModified = false;
@@ -133,24 +132,6 @@ namespace Sav.Common.Repositories
             if (status == GameSyncStatus.Synced)
                 userGame.LastSyncedAt = userGame.Updated;
 
-            _context.SaveChanges();
-        }
-
-        public IReadOnlyList<UserEntity> GetUsersForAutoUpdate()
-        {
-            return _context.Users
-                .AsNoTracking()
-                .OrderBy(u => u.SteamID64)
-                .ToList();
-        }
-
-        public void SetLastAutoUpdateUtc(string userId, DateTime utc)
-        {
-            var user = _context.Users.FirstOrDefault(u => u.SteamID64 == userId);
-            if (user is null)
-                return;
-
-            user.LastAutoUpdateUtc = utc;
             _context.SaveChanges();
         }
 
