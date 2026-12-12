@@ -135,8 +135,8 @@
                     </div>
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading achievements…</p>
-                    <p v-else class="panel-empty">No achievements unlocked yet.</p>
                     <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load recently unlocked achievements.</p>
+                    <p v-else class="panel-empty">No achievements unlocked yet.</p>
                 </section>
 
                 <section class="panel">
@@ -166,8 +166,8 @@
                     </ul>
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading achievements…</p>
-                    <p v-else class="panel-empty">Nothing left to unlock.</p>
                     <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load closest achievements.</p>
+                    <p v-else class="panel-empty">Nothing left to unlock.</p>
                 </section>
 
                 <section class="panel panel--wide">
@@ -210,8 +210,8 @@
                     </div>
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading perfected games…</p>
-                    <p v-else class="panel-empty">No perfected games yet.</p>
                     <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load perfected games.</p>
+                    <p v-else class="panel-empty">No perfected games yet.</p>
                 </section>
 
                 <section class="panel">
@@ -241,8 +241,8 @@
                     </ul>
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading achievements…</p>
-                    <p v-else class="panel-empty">Every achievement you can reach is unlocked.</p>
                     <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load rarest achievements.</p>
+                    <p v-else class="panel-empty">Every achievement you can reach is unlocked.</p>
                 </section>
             </div>
         </div>
