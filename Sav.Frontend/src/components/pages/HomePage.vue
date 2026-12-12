@@ -101,7 +101,7 @@
                             </h2>
                             <p class="panel-subtitle">Your latest achievement unlocks</p>
                         </div>
-                        <RouterLink :to="PageTypes.LastAchieved" class="panel-link">View all</RouterLink>
+                        <RouterLink :to="lastAchievedLink" class="panel-link">View all</RouterLink>
                     </header>
 
                     <div v-if="highlightsLoading && !recentAchievements.length" class="tile-grid" aria-hidden="true">
@@ -147,7 +147,7 @@
                             </h2>
                             <p class="panel-subtitle">Most commonly unlocked achievements still missing</p>
                         </div>
-                        <RouterLink :to="PageTypes.AllClosestAchievements" class="panel-link">View all</RouterLink>
+                        <RouterLink :to="closestLink" class="panel-link">View all</RouterLink>
                     </header>
 
                     <ul v-if="closestAchievements.length" class="achievement-list">
@@ -178,7 +178,7 @@
                             </h2>
                             <p class="panel-subtitle">Games where you have earned every achievement</p>
                         </div>
-                        <RouterLink :to="PageTypes.CompletedGames" class="panel-link">View all</RouterLink>
+                        <RouterLink :to="completedGamesLink" class="panel-link">View all</RouterLink>
                     </header>
 
                     <div v-if="highlightsLoading && !completedGames.length" class="completed-grid" aria-hidden="true">
@@ -187,7 +187,7 @@
 
                     <div v-else-if="completedGames.length" class="completed-grid">
                         <RouterLink v-for="game in completedGames" :key="`${game.game.appID}-${game.completedAt}`"
-                            :to="PageTypes.CompletedGames" class="completed-card">
+                            :to="completedGamesLink" class="completed-card">
                             <div class="completed-cover">
                                 <GameCoverImage
                                     :sources="[game.logoUrl, gameCoverUrl(game.game.appID), game.game.gameLogoSmall, game.game.gameIcon]"
@@ -222,7 +222,7 @@
                             </h2>
                             <p class="panel-subtitle">Lowest global unlock rates you have not earned</p>
                         </div>
-                        <RouterLink :to="PageTypes.RarestAchievements" class="panel-link">View all</RouterLink>
+                        <RouterLink :to="rarestLink" class="panel-link">View all</RouterLink>
                     </header>
 
                     <ul v-if="rarestAchievements.length" class="achievement-list">
@@ -264,6 +264,11 @@ import {
 import type { AchievementComposite } from '@/models/API/AchievementComposite';
 import type { CompletedGameComposite } from '@/models/API/CompletedGameComposite';
 import { PageTypes } from '@/helpers/routing';
+
+const lastAchievedLink = { path: PageTypes.Achievements, query: { preset: 'last' } };
+const closestLink = { path: PageTypes.Achievements, query: { preset: 'all-closest' } };
+const rarestLink = { path: PageTypes.Achievements, query: { preset: 'rarest' } };
+const completedGamesLink = { path: PageTypes.Games, query: { preset: 'completed' } };
 
 const RECENT_ACHIEVEMENT_LIMIT = 6;
 const CLOSEST_ACHIEVEMENT_LIMIT = 5;
