@@ -102,8 +102,8 @@ const closeButton = ref<HTMLButtonElement | null>(null);
 const ALWAYS_AVAILABLE: PageTypes[] = [PageTypes.Auth, PageTypes.Settings];
 
 const ACHIEVEMENTS_PRESETS: { path: PageTypes; label: string }[] = [
-    { path: PageTypes.ClosestAchievements, label: 'Closest' },
-    { path: PageTypes.AllClosestAchievements, label: 'All Closest' },
+    { path: PageTypes.ClosestAchievements, label: 'Most Common by Game' },
+    { path: PageTypes.AllClosestAchievements, label: 'Most Common' },
     { path: PageTypes.RarestAchievements, label: 'Rarest' },
     { path: PageTypes.RecentlyUnlocked, label: 'Recently Unlocked' },
 ];

@@ -17,7 +17,7 @@ body {
   background-color: var(--sav-bg, #101116);
 }
 
-/* Study 02 palette (SAVDesign design/study-02): ink canvas, graphite chrome, violet accent. */
+/* App palette: ink canvas, graphite chrome, violet accent. */
 :root {
   --sav-bg: #101116;
   --sav-panel: #15161e;

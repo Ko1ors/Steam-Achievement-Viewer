@@ -11,7 +11,7 @@ import RecentlyUnlockedPage from '@/components/pages/RecentlyUnlockedPage.vue';
 import PerfectGamesPage from '@/components/pages/PerfectGamesPage.vue';
 import EasiestGamesPage from '@/components/pages/EasiestGamesPage.vue';
 
-// Each report is a proper page URL, as before Study 02 navigation.
+// Each report is a proper page URL.
 // Achievements / Games are section entries that land on their default report.
 const reportRoutes: RouteRecordRaw[] = [
     { path: PageTypes.ClosestAchievements, component: ClosestAchievementsPage },

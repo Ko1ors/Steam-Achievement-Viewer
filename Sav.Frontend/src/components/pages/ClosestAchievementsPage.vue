@@ -62,7 +62,7 @@
 
                 <div v-else-if="!loading" class="list-state empty-state">
                     <i class="pi pi-trophy empty-icon" aria-hidden="true"></i>
-                    <p class="empty-title">{{ selectedGame ? (achievementSearch ? 'No achievements match your search.' : 'Nothing locked in this game.') : 'Choose a game to see its closest achievements.' }}</p>
+                    <p class="empty-title">{{ selectedGame ? (achievementSearch ? 'No achievements match your search.' : 'Nothing locked in this game.') : 'Choose a game to see its most common locked achievements.' }}</p>
                     <p class="empty-detail">{{ selectedGame ? (achievementSearch ? 'Try a shorter search, or clear it to see the full list.' : 'Every achievement in this game is already unlocked.') : 'Pick a game in the list to browse what is left to unlock.' }}</p>
                 </div>
 
