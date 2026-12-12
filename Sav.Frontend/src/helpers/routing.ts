@@ -1,5 +1,7 @@
 export enum PageTypes {
     Home = "/",
+    Achievements = "/Achievements",
+    Games = "/Games",
     CompletedGames = "/CompletedGames",
     ClosestAchievements = "/ClosestAchievements",
     AllClosestAchievements = "/AllClosestAchievements",
