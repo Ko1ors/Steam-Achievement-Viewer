@@ -23,25 +23,63 @@
             </button>
         </div>
         <nav class="nav" aria-label="Main navigation">
-            <RouterLink
-                v-for="page in appPages"
-                :key="page.path"
-                :to="page.path"
-                class="nav-item"
-                :class="{ 'is-disabled': isDisabled(page) }"
-                :aria-disabled="isDisabled(page)"
-                @click="preventNavigation($event, page)">
-                <i :class="page.icon" aria-hidden="true"></i>
-                <span class="nav-label">{{ page.label }}</span>
-            </RouterLink>
+            <template v-for="page in appPages" :key="page.path">
+                <RouterLink
+                    :to="page.path"
+                    class="nav-item"
+                    :class="{ 'is-disabled': isDisabled(page) }"
+                    :aria-disabled="isDisabled(page)"
+                    @click="preventNavigation($event, page)">
+                    <i :class="page.icon" aria-hidden="true"></i>
+                    <span class="nav-label">{{ page.label }}</span>
+                </RouterLink>
+
+                <div v-if="page.path === PageTypes.Achievements" class="nav-subitems" aria-label="Achievement views">
+                    <RouterLink
+                        v-for="preset in ACHIEVEMENTS_PRESETS"
+                        :key="preset.value"
+                        :to="{ path: PageTypes.Achievements, query: { preset: preset.value } }"
+                        class="nav-subitem"
+                        :class="{
+                            'is-active': activeAchievementsPreset === preset.value,
+                            'is-disabled': isSectionDisabled,
+                        }"
+                        :aria-current="activeAchievementsPreset === preset.value ? 'page' : undefined"
+                        :aria-disabled="isSectionDisabled"
+                        @click="preventSectionNavigation($event)">
+                        <span class="nav-subitem-dot" aria-hidden="true"></span>
+                        <span>{{ preset.label }}</span>
+                    </RouterLink>
+                </div>
+
+                <div v-if="page.path === PageTypes.Games" class="nav-subitems" aria-label="Game views">
+                    <RouterLink
+                        v-for="preset in GAMES_PRESETS"
+                        :key="preset.value"
+                        :to="{ path: PageTypes.Games, query: { preset: preset.value } }"
+                        class="nav-subitem"
+                        :class="{
+                            'is-active': activeGamesPreset === preset.value,
+                            'is-disabled': isSectionDisabled,
+                        }"
+                        :aria-current="activeGamesPreset === preset.value ? 'page' : undefined"
+                        :aria-disabled="isSectionDisabled"
+                        @click="preventSectionNavigation($event)">
+                        <span class="nav-subitem-dot" aria-hidden="true"></span>
+                        <span>{{ preset.label }}</span>
+                    </RouterLink>
+                </div>
+            </template>
         </nav>
     </aside>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { appPages, type AppPage } from '@/router/pages';
 import { PageTypes } from '@/helpers/routing';
+import { achievementsPresetFromQuery, gamesPresetFromQuery, ACHIEVEMENTS_PRESETS, GAMES_PRESETS } from '@/router/presets';
 import { useCurrentUserStore } from '@/stores/currentUser';
 
 defineProps<{
@@ -54,7 +92,14 @@ const emit = defineEmits<{
 }>();
 
 const currentUser = useCurrentUserStore();
+const route = useRoute();
 const closeButton = ref<HTMLButtonElement | null>(null);
+
+const activeAchievementsPreset = computed(() =>
+    route.path === PageTypes.Achievements ? achievementsPresetFromQuery(route.query) : '');
+const activeGamesPreset = computed(() =>
+    route.path === PageTypes.Games ? gamesPresetFromQuery(route.query) : '');
+const isSectionDisabled = computed(() => !currentUser.isLoggedIn);
 
 // v1 kept Login and Settings reachable while no user was loaded; the API key is added in Settings
 const ALWAYS_AVAILABLE: PageTypes[] = [PageTypes.Auth, PageTypes.Settings];
@@ -63,6 +108,11 @@ const isDisabled = (page: AppPage) => !currentUser.isLoggedIn && !ALWAYS_AVAILAB
 
 const preventNavigation = (event: MouseEvent, page: AppPage) => {
     if (isDisabled(page))
+        event.preventDefault();
+};
+
+const preventSectionNavigation = (event: MouseEvent) => {
+    if (isSectionDisabled.value)
         event.preventDefault();
 };
 
@@ -168,6 +218,61 @@ defineExpose({
         opacity: 0.45;
         pointer-events: none;
     }
+}
+
+.nav-subitems {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 0 2px 14px;
+    padding-left: 12px;
+    border-left: 1px solid var(--sav-border, #282932);
+}
+
+.nav-subitem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    color: var(--sav-text-soft, #a4a6b6);
+    font-size: 13px;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background-color: var(--sav-hover, #3a3a48);
+        color: var(--sav-text, #f5f5fb);
+    }
+
+    &.is-active {
+        background-color: var(--sav-selection, #2c2544);
+        color: var(--sav-text, #f5f5fb);
+        box-shadow: inset 3px 0 0 var(--sav-accent, #a588ff);
+    }
+
+    &.is-disabled {
+        opacity: 0.45;
+        pointer-events: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sav-accent-soft, #b8a2ff);
+        outline-offset: 2px;
+    }
+}
+
+.nav-subitem-dot {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--sav-text-muted, #a4a6b6);
+}
+
+.nav-subitem.is-active .nav-subitem-dot {
+    background-color: var(--sav-accent, #a588ff);
 }
 
 .sidebar-backdrop {
