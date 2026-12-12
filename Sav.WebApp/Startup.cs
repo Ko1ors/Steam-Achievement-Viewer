@@ -96,7 +96,8 @@ namespace Sav.WebApp
 
             // Services
             services.AddTransient<IClientService<XmlDocument>, XmlClientService>();
-            services.AddTransient<ISteamApiClientService, SteamApiClientService>();
+            services.AddSingleton<ISteamApiClientService, SteamApiClientService>();
+            services.AddSingleton<IGameCoverService, GameCoverService>();
             // Scoped: SteamService owns repositories with long-lived DbContexts, so a singleton
             // instance would be shared across concurrent request threads.
             services.AddScoped<ISteamService, SteamService>();

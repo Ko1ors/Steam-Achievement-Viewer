@@ -2,9 +2,12 @@ using AutoMapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Sav.Common.Mapping;
+using Sav.Common.Models.SteamApi;
 using Sav.Common.Repositories;
+using Sav.Common.Services;
 using Sav.Infrastructure;
 using Sav.Infrastructure.Entities;
+using System.Diagnostics;
 using Xunit;
 
 namespace Sav.Tests;
@@ -150,6 +153,101 @@ public class UserEntityRepositoryTests : IDisposable
         Assert.Equal(CompletedGame, item.Game.AppID);
         Assert.Equal(2, item.Achievements.Count());
         Assert.Equal(new DateTime(2026, 2, 2, 10, 0, 0), item.CompletedAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("-1")]
+    [InlineData("99999999999999999999")]
+    public async Task GameCover_InvalidAppId_ReturnsNullWithoutLookup(string? appId)
+    {
+        var client = new StubSteamApiClient(_ => "{}");
+        var service = new GameCoverService(client);
+
+        Assert.Null(await service.GetCoverUrlAsync(appId));
+        Assert.Equal(0, client.Calls);
+    }
+
+    [Fact]
+    public async Task GameCover_ValidResponse_ReturnsSteamAsset_AndCaches()
+    {
+        var client = new StubSteamApiClient(_ =>
+            """{"10":{"success":true,"data":{"header_image":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/header.jpg"}}}""");
+        var service = new GameCoverService(client);
+
+        var first = await service.GetCoverUrlAsync("10");
+        var second = await service.GetCoverUrlAsync("10");
+
+        Assert.Equal("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/header.jpg", first);
+        Assert.Equal(first, second);
+        Assert.Equal(1, client.Calls);
+    }
+
+    [Fact]
+    public async Task GameCover_NotFound_AndBadHost_ReturnNull()
+    {
+        var notFound = new GameCoverService(new StubSteamApiClient(_ => """{"10":{"success":false}}"""));
+        Assert.Null(await notFound.GetCoverUrlAsync("10"));
+
+        var badHost = new GameCoverService(new StubSteamApiClient(_ =>
+            """{"10":{"success":true,"data":{"header_image":"https://example.com/header.jpg"}}}"""));
+        Assert.Null(await badHost.GetCoverUrlAsync("10"));
+
+        var empty = new GameCoverService(new StubSteamApiClient(_ => ""));
+        Assert.Null(await empty.GetCoverUrlAsync("10"));
+    }
+
+    [Fact]
+    public async Task GameCover_ConcurrentCalls_ShareOneLookup()
+    {
+        var client = new StubSteamApiClient(_ =>
+        {
+            Thread.Sleep(100);
+            return """{"10":{"success":true,"data":{"header_image":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/header.jpg"}}}""";
+        });
+        var service = new GameCoverService(client);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => service.GetCoverUrlAsync("10")));
+
+        Assert.All(results, url => Assert.NotNull(url));
+        Assert.Equal(1, client.Calls);
+    }
+
+    [Fact]
+    public async Task GameCover_SlowLookup_TimesOutPromptly()
+    {
+        var client = new StubSteamApiClient(_ =>
+        {
+            Thread.Sleep(8000);
+            return """{"10":{"success":true,"data":{"header_image":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/header.jpg"}}}""";
+        });
+        var service = new GameCoverService(client);
+
+        var stopwatch = Stopwatch.StartNew();
+        var result = await service.GetCoverUrlAsync("10");
+        stopwatch.Stop();
+
+        Assert.Null(result);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(7), $"Took {stopwatch.Elapsed}");
+    }
+
+    private sealed class StubSteamApiClient(Func<string, string> handler) : ISteamApiClientService
+    {
+        public int Calls;
+
+        public Task<IEnumerable<Game>> GetOwnedGamesAsync(string steamId, string steamApiKey) =>
+            Task.FromResult(Enumerable.Empty<Game>());
+
+        public Task<string> SendGetRequest(string requestUrl) => SendGetRequest(requestUrl, CancellationToken.None);
+
+        public async Task<string> SendGetRequest(string requestUrl, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Calls);
+            var result = await Task.Run(() => handler(requestUrl), cancellationToken);
+            return result;
+        }
     }
 
     private void Seed()
