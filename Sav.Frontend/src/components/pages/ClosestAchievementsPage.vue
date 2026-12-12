@@ -415,7 +415,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
     color: var(--sav-text, #f5f5fb);
     border: 1px solid var(--sav-border, #282932);
     border-radius: 4px;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: inherit;
     font-size: 12px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }

@@ -265,10 +265,10 @@ import type { AchievementComposite } from '@/models/API/AchievementComposite';
 import type { CompletedGameComposite } from '@/models/API/CompletedGameComposite';
 import { PageTypes } from '@/helpers/routing';
 
-const lastAchievedLink = { path: PageTypes.Achievements, query: { preset: 'last' } };
-const closestLink = { path: PageTypes.Achievements, query: { preset: 'all-closest' } };
-const rarestLink = { path: PageTypes.Achievements, query: { preset: 'rarest' } };
-const completedGamesLink = { path: PageTypes.Games, query: { preset: 'completed' } };
+const lastAchievedLink = { path: PageTypes.LastAchieved };
+const closestLink = { path: PageTypes.AllClosestAchievements };
+const rarestLink = { path: PageTypes.RarestAchievements };
+const completedGamesLink = { path: PageTypes.CompletedGames };
 
 const RECENT_ACHIEVEMENT_LIMIT = 6;
 const CLOSEST_ACHIEVEMENT_LIMIT = 5;
@@ -560,12 +560,9 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
     height: 100%;
     overflow-y: auto;
-    background:
-        radial-gradient(circle at 12% -10%, rgba(165, 136, 255, 0.12), transparent 38%),
-        radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--sav-border, #282932) 55%, transparent), transparent 42%),
-        var(--canvas);
+    background: var(--canvas);
     color: var(--text);
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: inherit;
 }
 
 .home-inner {
@@ -593,34 +590,11 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     overflow: hidden;
     border: 1px solid var(--rule);
     border-radius: 12px;
-    background: linear-gradient(135deg, var(--sav-panel-raised, #262430) 0%, var(--sav-panel, #15161e) 58%, var(--sav-bg, #101116) 100%);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+    background: var(--sav-panel, #15161e);
 }
 
 .hero-backdrop {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-
-    &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background:
-            linear-gradient(90deg, rgba(16, 17, 22, 0.97) 0%, rgba(16, 17, 22, 0.86) 46%, rgba(16, 17, 22, 0.62) 100%),
-            radial-gradient(circle at 82% 18%, rgba(165, 136, 255, 0.28), transparent 52%);
-    }
-}
-
-.hero-backdrop-image {
-    position: absolute;
-    inset: -12%;
-    width: 124%;
-    height: 124%;
-    object-fit: cover;
-    filter: blur(40px) saturate(1.2);
-    opacity: 0.5;
+    display: none;
 }
 
 .hero-inner {
@@ -704,7 +678,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     overflow: hidden;
     margin: 0;
     color: var(--sav-text, #f5f5fb);
-    font-family: 'Arial Black', Arial, sans-serif;
+    font-family: inherit;
     font-size: clamp(26px, 2.6vw, 34px);
     letter-spacing: -0.02em;
     line-height: 1.1;
@@ -886,7 +860,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 
 .ring-value {
     color: var(--sav-text, #f5f5fb);
-    font-family: 'Arial Black', Arial, sans-serif;
+    font-family: inherit;
     font-size: 26px;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -927,7 +901,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     padding: 15px 16px;
     border: 1px solid var(--rule);
     border-radius: 10px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--sav-panel-raised, #262430) 70%, transparent), color-mix(in srgb, var(--sav-panel, #15161e) 92%, transparent));
+    background: var(--sav-panel, #15161e);
 
     &::before {
         content: '';
@@ -958,7 +932,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
 .stat-value {
     margin: 0;
     color: var(--sav-text, #f5f5fb);
-    font-family: 'Arial Black', Arial, sans-serif;
+    font-family: inherit;
     font-size: 24px;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;

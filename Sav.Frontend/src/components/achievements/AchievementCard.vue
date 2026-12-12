@@ -28,8 +28,8 @@
         </div>
 
         <div class="achievement-rate" :class="{ 'is-unknown': rateIsUnknown }">
-            <span class="achievement-percent">{{ rateLabel }}</span>
-            <span class="achievement-percent-caption">{{ rateIsUnknown ? 'global rate' : 'have this' }}</span>
+            <span class="achievement-percent" :aria-label="rateIsUnknown ? 'Global unlock rate unavailable' : undefined">{{ rateLabel }}</span>
+            <span class="achievement-percent-caption">Global unlock rate</span>
         </div>
     </article>
 </template>
@@ -51,7 +51,7 @@ const props = withDefaults(defineProps<{
 });
 
 const rowKey = computed(() => `${props.achievement.appID}:${props.achievement.apiname}`);
-const rateIsUnknown = computed(() => props.achievement.percent < 0);
+const rateIsUnknown = computed(() => !Number.isFinite(props.achievement.percent) || props.achievement.percent < 0);
 const rateLabel = computed(() => formatGlobalRate(props.achievement.percent));
 
 const unlockLabel = computed(() => {
@@ -96,7 +96,7 @@ const hideBrokenImage = (event: Event) => {
     flex-shrink: 0;
     width: 40px;
     height: 40px;
-    border-radius: 6px;
+    border-radius: 7px;
     overflow: hidden;
     background-color: var(--sav-panel-raised, #262430);
 }
@@ -155,8 +155,8 @@ const hideBrokenImage = (event: Event) => {
     margin: 0;
     overflow-wrap: anywhere;
     color: var(--sav-text, #f5f5fb);
-    font-size: 14px;
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 600;
     line-height: 1.25;
 }
 
@@ -164,7 +164,7 @@ const hideBrokenImage = (event: Event) => {
     margin: 3px 0 0;
     overflow-wrap: anywhere;
     color: var(--sav-text-soft, #a4a6b6);
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.35;
 }
 
@@ -219,7 +219,7 @@ const hideBrokenImage = (event: Event) => {
     }
 
     .achievement-description {
-        font-size: 13px;
+        font-size: 14px;
     }
 }
 </style>

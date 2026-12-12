@@ -151,7 +151,7 @@ const openStatsPage = () => {
   overflow: hidden;
   margin: 0;
   color: var(--sav-text, #f5f5fb);
-  font-family: 'Arial Black', Arial, sans-serif;
+  font-family: inherit;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.3;

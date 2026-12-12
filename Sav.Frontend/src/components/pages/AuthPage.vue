@@ -143,7 +143,7 @@ const signInAsync = async () => {
 .title {
     margin: 0 0 8px;
     color: var(--sav-text, #f5f5fb);
-    font-family: 'Arial Black', Arial, sans-serif;
+    font-family: inherit;
     font-size: 24px;
     text-align: center;
 }
@@ -173,7 +173,7 @@ const signInAsync = async () => {
     background-color: var(--sav-bg, #101116);
     border-color: var(--sav-border, #282932);
     color: var(--sav-text, #f5f5fb);
-    font-family: 'Arial Black', Arial, sans-serif;
+    font-family: inherit;
 }
 
 .status {

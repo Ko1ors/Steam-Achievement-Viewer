@@ -421,7 +421,7 @@ onUnmounted(() => {
 .title {
     margin: 0 0 20px;
     color: var(--sav-text, #f5f5fb);
-    font-family: 'Arial Black', Arial, sans-serif;
+    font-family: inherit;
     font-size: 24px;
 }
 
@@ -536,7 +536,7 @@ onUnmounted(() => {
 .sync-title {
     margin: 0;
     color: var(--sav-text, #f5f5fb);
-    font-family: 'Arial Black', Arial, sans-serif;
+    font-family: inherit;
     font-size: 20px;
 }
 

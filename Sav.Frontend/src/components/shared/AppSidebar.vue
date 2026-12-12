@@ -27,7 +27,11 @@
                 <RouterLink
                     :to="page.path"
                     class="nav-item"
-                    :class="{ 'is-disabled': isDisabled(page) }"
+                    :class="{
+                        'is-active': isActive(page),
+                        'is-disabled': isDisabled(page),
+                    }"
+                    :aria-current="isActive(page) && !isDisabled(page) ? 'page' : undefined"
                     :aria-disabled="isDisabled(page)"
                     @click="preventNavigation($event, page)">
                     <i :class="page.icon" aria-hidden="true"></i>
@@ -37,36 +41,36 @@
                 <div v-if="page.path === PageTypes.Achievements" class="nav-subitems" aria-label="Achievement views">
                     <RouterLink
                         v-for="preset in ACHIEVEMENTS_PRESETS"
-                        :key="preset.value"
-                        :to="{ path: PageTypes.Achievements, query: { preset: preset.value } }"
+                        :key="preset.path"
+                        :to="preset.path"
                         class="nav-subitem"
                         :class="{
-                            'is-active': activeAchievementsPreset === preset.value,
+                            'is-active': route.path === preset.path,
                             'is-disabled': isSectionDisabled,
                         }"
-                        :aria-current="activeAchievementsPreset === preset.value ? 'page' : undefined"
+                        :aria-current="route.path === preset.path ? 'page' : undefined"
                         :aria-disabled="isSectionDisabled"
                         @click="preventSectionNavigation($event)">
                         <span class="nav-subitem-dot" aria-hidden="true"></span>
-                        <span>{{ preset.label }}</span>
+                        <span class="nav-subitem-label">{{ preset.label }}</span>
                     </RouterLink>
                 </div>
 
                 <div v-if="page.path === PageTypes.Games" class="nav-subitems" aria-label="Game views">
                     <RouterLink
                         v-for="preset in GAMES_PRESETS"
-                        :key="preset.value"
-                        :to="{ path: PageTypes.Games, query: { preset: preset.value } }"
+                        :key="preset.path"
+                        :to="preset.path"
                         class="nav-subitem"
                         :class="{
-                            'is-active': activeGamesPreset === preset.value,
+                            'is-active': route.path === preset.path,
                             'is-disabled': isSectionDisabled,
                         }"
-                        :aria-current="activeGamesPreset === preset.value ? 'page' : undefined"
+                        :aria-current="route.path === preset.path ? 'page' : undefined"
                         :aria-disabled="isSectionDisabled"
                         @click="preventSectionNavigation($event)">
                         <span class="nav-subitem-dot" aria-hidden="true"></span>
-                        <span>{{ preset.label }}</span>
+                        <span class="nav-subitem-label">{{ preset.label }}</span>
                     </RouterLink>
                 </div>
             </template>
@@ -79,7 +83,6 @@ import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { appPages, type AppPage } from '@/router/pages';
 import { PageTypes } from '@/helpers/routing';
-import { achievementsPresetFromQuery, gamesPresetFromQuery, ACHIEVEMENTS_PRESETS, GAMES_PRESETS } from '@/router/presets';
 import { useCurrentUserStore } from '@/stores/currentUser';
 
 defineProps<{
@@ -95,16 +98,34 @@ const currentUser = useCurrentUserStore();
 const route = useRoute();
 const closeButton = ref<HTMLButtonElement | null>(null);
 
-const activeAchievementsPreset = computed(() =>
-    route.path === PageTypes.Achievements ? achievementsPresetFromQuery(route.query) : '');
-const activeGamesPreset = computed(() =>
-    route.path === PageTypes.Games ? gamesPresetFromQuery(route.query) : '');
-const isSectionDisabled = computed(() => !currentUser.isLoggedIn);
-
 // v1 kept Login and Settings reachable while no user was loaded; the API key is added in Settings
 const ALWAYS_AVAILABLE: PageTypes[] = [PageTypes.Auth, PageTypes.Settings];
 
+const ACHIEVEMENTS_PRESETS: { path: PageTypes; label: string }[] = [
+    { path: PageTypes.ClosestAchievements, label: 'Closest' },
+    { path: PageTypes.AllClosestAchievements, label: 'All Closest' },
+    { path: PageTypes.RarestAchievements, label: 'Rarest' },
+    { path: PageTypes.LastAchieved, label: 'Last Achieved' },
+];
+
+const GAMES_PRESETS: { path: PageTypes; label: string }[] = [
+    { path: PageTypes.CompletedGames, label: 'Completed' },
+    { path: PageTypes.EasiestGames, label: 'Easiest' },
+];
+
 const isDisabled = (page: AppPage) => !currentUser.isLoggedIn && !ALWAYS_AVAILABLE.includes(page.path);
+
+// A section is active while any of its report pages is the current route.
+const isActive = (page: AppPage) => {
+    if (page.path === PageTypes.Home) return route.path === PageTypes.Home;
+    if (page.path === PageTypes.Achievements)
+        return ACHIEVEMENTS_PRESETS.some(p => p.path === (route.path as PageTypes)) || route.path === PageTypes.Achievements;
+    if (page.path === PageTypes.Games)
+        return GAMES_PRESETS.some(p => p.path === (route.path as PageTypes)) || route.path === PageTypes.Games;
+    return route.path === page.path;
+};
+
+const isSectionDisabled = computed(() => !currentUser.isLoggedIn);
 
 const preventNavigation = (event: MouseEvent, page: AppPage) => {
     if (isDisabled(page))
@@ -126,7 +147,7 @@ defineExpose({
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    width: 240px;
+    width: 248px;
     padding: 16px 12px;
     background-color: var(--sav-panel, #15161e);
     border-right: 1px solid var(--sav-border, #282932);
@@ -138,7 +159,7 @@ defineExpose({
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 8px 20px;
+    padding: 2px 10px 20px;
     color: var(--sav-text-soft, #a4a6b6);
 }
 
@@ -184,7 +205,7 @@ defineExpose({
 .nav {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
 }
 
 .nav-item {
@@ -192,15 +213,19 @@ defineExpose({
     align-items: center;
     gap: 10px;
     padding: 10px 12px;
-    border-radius: 4px;
+    border-radius: 6px;
+    /* Hover reads as a flat charcoal row, not an accent tint. */
+    background-color: transparent;
     color: var(--sav-accent-soft, #b8a2ff);
     font-size: 14px;
     text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease;
 
     .pi {
+        flex-shrink: 0;
         width: 16px;
         font-size: 14px;
+        text-align: center;
     }
 
     &:hover {
@@ -208,10 +233,16 @@ defineExpose({
         color: var(--sav-text, #f5f5fb);
     }
 
+    /* Active section keeps the full-width violet wash (ribbon removed). */
+    &.is-active,
     &.router-link-exact-active {
         background-color: var(--sav-selection, #2c2544);
         color: var(--sav-text, #f5f5fb);
-        box-shadow: inset 3px 0 0 var(--sav-accent, #a588ff);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sav-accent-soft, #b8a2ff);
+        outline-offset: 2px;
     }
 
     &.is-disabled {
@@ -224,9 +255,7 @@ defineExpose({
     display: flex;
     flex-direction: column;
     gap: 2px;
-    margin: 0 0 2px 14px;
-    padding-left: 12px;
-    border-left: 1px solid var(--sav-border, #282932);
+    margin: 2px 0 4px 20px;
 }
 
 .nav-subitem {
@@ -235,7 +264,8 @@ defineExpose({
     gap: 8px;
     min-height: 44px;
     padding: 8px 10px;
-    border-radius: 4px;
+    border-radius: 6px;
+    background-color: transparent;
     color: var(--sav-text-soft, #a4a6b6);
     font-size: 13px;
     text-decoration: none;
@@ -246,10 +276,10 @@ defineExpose({
         color: var(--sav-text, #f5f5fb);
     }
 
+    /* Active sub-item uses the same full-width wash; no left accent bar. */
     &.is-active {
         background-color: var(--sav-selection, #2c2544);
         color: var(--sav-text, #f5f5fb);
-        box-shadow: inset 3px 0 0 var(--sav-accent, #a588ff);
     }
 
     &.is-disabled {
@@ -273,6 +303,10 @@ defineExpose({
 
 .nav-subitem.is-active .nav-subitem-dot {
     background-color: var(--sav-accent, #a588ff);
+}
+
+.nav-subitem-label {
+    white-space: nowrap;
 }
 
 .sidebar-backdrop {
