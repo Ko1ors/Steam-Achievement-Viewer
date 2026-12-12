@@ -7,7 +7,7 @@ import { useCurrentUserStore } from '@/stores/currentUser';
 import ClosestAchievementsPage from '@/components/pages/ClosestAchievementsPage.vue';
 import AllClosestAchievementsPage from '@/components/pages/AllClosestAchievementsPage.vue';
 import RareAchievementsPage from '@/components/pages/RareAchievementsPage.vue';
-import LastAchievedPage from '@/components/pages/LastAchievedPage.vue';
+import RecentlyUnlockedPage from '@/components/pages/RecentlyUnlockedPage.vue';
 import CompletedGamesPage from '@/components/pages/CompletedGamesPage.vue';
 import EasiestGamesPage from '@/components/pages/EasiestGamesPage.vue';
 
@@ -17,7 +17,7 @@ const reportRoutes: RouteRecordRaw[] = [
     { path: PageTypes.ClosestAchievements, component: ClosestAchievementsPage },
     { path: PageTypes.AllClosestAchievements, component: AllClosestAchievementsPage },
     { path: PageTypes.RarestAchievements, component: RareAchievementsPage },
-    { path: PageTypes.LastAchieved, component: LastAchievedPage },
+    { path: PageTypes.RecentlyUnlocked, component: RecentlyUnlockedPage },
     { path: PageTypes.CompletedGames, component: CompletedGamesPage },
     { path: PageTypes.EasiestGames, component: EasiestGamesPage },
 ];

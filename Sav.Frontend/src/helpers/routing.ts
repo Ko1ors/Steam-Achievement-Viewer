@@ -7,7 +7,7 @@ export enum PageTypes {
     AllClosestAchievements = "/AllClosestAchievements",
     EasiestGames = "/EasiestGames",
     RarestAchievements = "/RarestAchievements",
-    LastAchieved = "/LastAchieved",
+    RecentlyUnlocked = "/RecentlyUnlocked",
     Settings = "/Settings",
     Auth = "/Auth"
 }

@@ -76,7 +76,7 @@ If we want to check all closest achievements we have to click ALL CLOSEST ACHIEV
 
 <img src="images\image_3.png" width="700">
 
-In order to check our last achievements we can click on the LAST ACHIEVED tab:
+In order to check our recently unlocked achievements we can click on the RECENTLY UNLOCKED tab:
 
 <img src="images\image_4.png" width="700">
 

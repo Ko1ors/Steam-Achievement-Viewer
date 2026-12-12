@@ -101,7 +101,7 @@
                             </h2>
                             <p class="panel-subtitle">Your latest achievement unlocks</p>
                         </div>
-                        <RouterLink :to="lastAchievedLink" class="panel-link">View all</RouterLink>
+                        <RouterLink :to="recentlyUnlockedLink" class="panel-link">View all</RouterLink>
                     </header>
 
                     <div v-if="highlightsLoading && !recentAchievements.length" class="tile-grid" aria-hidden="true">
@@ -265,7 +265,7 @@ import type { AchievementComposite } from '@/models/API/AchievementComposite';
 import type { CompletedGameComposite } from '@/models/API/CompletedGameComposite';
 import { PageTypes } from '@/helpers/routing';
 
-const lastAchievedLink = { path: PageTypes.LastAchieved };
+const recentlyUnlockedLink = { path: PageTypes.RecentlyUnlocked };
 const closestLink = { path: PageTypes.AllClosestAchievements };
 const rarestLink = { path: PageTypes.RarestAchievements };
 const completedGamesLink = { path: PageTypes.CompletedGames };

@@ -1,5 +1,5 @@
 <template>
-    <div class="last-achieved">
+    <div class="recently-unlocked">
         <AchievementsToolbar
             v-model:search="searchInput"
             searchable
@@ -48,7 +48,7 @@ import { useCurrentUserStore } from '@/stores/currentUser';
 
 const PAGE_SIZE = 100;
 const SEARCH_DEBOUNCE_MS = 300;
-const ACTIVE_ROW_KEY = 'sav-last-achieved-active-row';
+const ACTIVE_ROW_KEY = 'sav-recently-unlocked-active-row';
 
 const currentUser = useCurrentUserStore();
 
@@ -227,7 +227,7 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 </script>
 
 <style scoped lang="scss">
-.last-achieved {
+.recently-unlocked {
     display: flex;
     flex-direction: column;
     height: 100%;
