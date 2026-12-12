@@ -8,7 +8,7 @@ import ClosestAchievementsPage from '@/components/pages/ClosestAchievementsPage.
 import AllClosestAchievementsPage from '@/components/pages/AllClosestAchievementsPage.vue';
 import RareAchievementsPage from '@/components/pages/RareAchievementsPage.vue';
 import RecentlyUnlockedPage from '@/components/pages/RecentlyUnlockedPage.vue';
-import CompletedGamesPage from '@/components/pages/CompletedGamesPage.vue';
+import PerfectGamesPage from '@/components/pages/PerfectGamesPage.vue';
 import EasiestGamesPage from '@/components/pages/EasiestGamesPage.vue';
 
 // Each report is a proper page URL, as before Study 02 navigation.
@@ -18,7 +18,7 @@ const reportRoutes: RouteRecordRaw[] = [
     { path: PageTypes.AllClosestAchievements, component: AllClosestAchievementsPage },
     { path: PageTypes.RarestAchievements, component: RareAchievementsPage },
     { path: PageTypes.RecentlyUnlocked, component: RecentlyUnlockedPage },
-    { path: PageTypes.CompletedGames, component: CompletedGamesPage },
+    { path: PageTypes.PerfectGames, component: PerfectGamesPage },
     { path: PageTypes.EasiestGames, component: EasiestGamesPage },
 ];
 

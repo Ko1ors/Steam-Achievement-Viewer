@@ -10,7 +10,7 @@ const ACHIEVEMENTS_BY_PRESET = {
 } as const;
 
 const GAMES_BY_PRESET = {
-    completed: PageTypes.CompletedGames,
+    perfect: PageTypes.PerfectGames,
     easiest: PageTypes.EasiestGames,
 } as const;
 

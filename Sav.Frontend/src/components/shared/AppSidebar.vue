@@ -109,7 +109,7 @@ const ACHIEVEMENTS_PRESETS: { path: PageTypes; label: string }[] = [
 ];
 
 const GAMES_PRESETS: { path: PageTypes; label: string }[] = [
-    { path: PageTypes.CompletedGames, label: 'Completed' },
+    { path: PageTypes.PerfectGames, label: 'Perfect' },
     { path: PageTypes.EasiestGames, label: 'Easiest' },
 ];
 

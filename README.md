@@ -38,7 +38,7 @@ SAV provides users with functionality like:
 - Track progress towards completing all achievements for a game.
 - View closest achievements for a specific game.
 - View closest achievements across all games in the library.
-- View the list of completed games.
+- View the list of perfect games.
 - Configure the saved Steam ID, Steam Web API key, auto update interval and update type in Settings.
 
 ## Login

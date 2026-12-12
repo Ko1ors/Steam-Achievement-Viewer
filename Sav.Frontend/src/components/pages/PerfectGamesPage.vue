@@ -1,22 +1,22 @@
 <template>
-  <div class="completed-games">
+  <div class="perfect-games">
     <div class="game-list">
-      <p v-if="loadError && !completedGames.length && !loading" class="list-state" role="alert">
-        Could not load completed games. Check your connection and try again.
+      <p v-if="loadError && !perfectGames.length && !loading" class="list-state" role="alert">
+        Could not load perfect games. Check your connection and try again.
         <Button label="Try again" class="retry-button" size="large" :loading="loading" @click="retryLoad" />
       </p>
 
       <div v-else class="flex flex-column w-full">
-        <GameCard v-for="(item, index) in completedGames" :key="index" :game="item" />
+        <GameCard v-for="(item, index) in perfectGames" :key="index" :game="item" />
       </div>
     </div>
 
-    <p v-if="loadError && completedGames.length && !loading" class="list-state" role="alert">
+    <p v-if="loadError && perfectGames.length && !loading" class="list-state" role="alert">
       Could not load more games.
       <Button label="Try again" class="retry-button" size="large" :loading="loading" @click="retryLoad" />
     </p>
 
-    <div class="load-more-container flex justify-content-center p-3" v-if="isMoreGameAvailable && completedGames.length">
+    <div class="load-more-container flex justify-content-center p-3" v-if="isMoreGameAvailable && perfectGames.length">
       <Button label="Load more" class="w-full max-w-sm" size="large" :loading="loading" @click="loadMoreGames" />
     </div>
   </div>
@@ -33,7 +33,7 @@ import { useCurrentUserStore } from '@/stores/currentUser';
 const currentUser = useCurrentUserStore();
 
 // State
-const completedGames = ref<CompletedGameComposite[]>([]);
+const perfectGames = ref<CompletedGameComposite[]>([]);
 const isMoreGameAvailable = ref(true);
 const skip = ref(0);
 const take = ref(25);
@@ -41,8 +41,8 @@ const loading = ref(false);
 const loadError = ref(false);
 let requestToken = 0;
 
-// Fetch completed games from the API
-const fetchCompletedGamesAsync = async () => {
+// Fetch perfect games from the API
+const fetchPerfectGamesAsync = async () => {
   const token = ++requestToken;
   const requestedSteamId = currentUser.steamId;
   const requestedSkip = skip.value;
@@ -60,7 +60,7 @@ const fetchCompletedGamesAsync = async () => {
     }
 
     loadError.value = false;
-    completedGames.value.push(...response.data.items ?? []);
+    perfectGames.value.push(...response.data.items ?? []);
     isMoreGameAvailable.value = response.data.totalCount > requestedSkip + take.value;
     return true;
   } finally {
@@ -74,7 +74,7 @@ const loadMoreGames = async () => {
   if (loading.value || !isMoreGameAvailable.value)
     return;
   skip.value += take.value;
-  const loaded = await fetchCompletedGamesAsync();
+  const loaded = await fetchPerfectGamesAsync();
 
   if (!loaded)
     skip.value -= take.value;
@@ -84,11 +84,11 @@ const retryLoad = async () => {
   if (loading.value)
     return;
 
-  const append = completedGames.value.length > 0;
+  const append = perfectGames.value.length > 0;
   if (append)
     skip.value += take.value;
 
-  const loaded = await fetchCompletedGamesAsync();
+  const loaded = await fetchPerfectGamesAsync();
 
   if (!loaded && append)
     skip.value -= take.value;
@@ -96,23 +96,23 @@ const retryLoad = async () => {
 
 const reloadForCurrentUserAsync = async () => {
   ++requestToken;
-  completedGames.value = [];
+  perfectGames.value = [];
   skip.value = 0;
   isMoreGameAvailable.value = true;
   loadError.value = false;
-  await fetchCompletedGamesAsync();
+  await fetchPerfectGamesAsync();
 };
 
 // Lifecycle hooks
 onMounted(() => {
-  fetchCompletedGamesAsync();
+  fetchPerfectGamesAsync();
 });
 
 watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 </script>
 
 <style scoped lang="scss">
-.completed-games {
+.perfect-games {
   display: flex;
   flex-direction: column;
   height: 100%;

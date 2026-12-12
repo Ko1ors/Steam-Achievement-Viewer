@@ -178,17 +178,17 @@
                             </h2>
                             <p class="panel-subtitle">Games where you have earned every achievement</p>
                         </div>
-                        <RouterLink :to="completedGamesLink" class="panel-link">View all</RouterLink>
+                        <RouterLink :to="perfectGamesLink" class="panel-link">View all</RouterLink>
                     </header>
 
-                    <div v-if="highlightsLoading && !completedGames.length" class="completed-grid" aria-hidden="true">
-                        <div v-for="n in COMPLETED_GAME_LIMIT" :key="n" class="completed-card skeleton"></div>
+                    <div v-if="highlightsLoading && !perfectGames.length" class="perfect-grid" aria-hidden="true">
+                        <div v-for="n in PERFECT_GAME_LIMIT" :key="n" class="perfect-card skeleton"></div>
                     </div>
 
-                    <div v-else-if="completedGames.length" class="completed-grid">
-                        <RouterLink v-for="game in completedGames" :key="`${game.game.appID}-${game.completedAt}`"
-                            :to="completedGamesLink" class="completed-card">
-                            <div class="completed-cover">
+                    <div v-else-if="perfectGames.length" class="perfect-grid">
+                        <RouterLink v-for="game in perfectGames" :key="`${game.game.appID}-${game.completedAt}`"
+                            :to="perfectGamesLink" class="perfect-card">
+                            <div class="perfect-cover">
                                 <GameCoverImage
                                     :sources="[game.logoUrl, gameCoverUrl(game.game.appID), game.game.gameLogoSmall, game.game.gameIcon]"
                                     :alt="game.game.name">
@@ -268,12 +268,12 @@ import { PageTypes } from '@/helpers/routing';
 const recentlyUnlockedLink = { path: PageTypes.RecentlyUnlocked };
 const closestLink = { path: PageTypes.AllClosestAchievements };
 const rarestLink = { path: PageTypes.RarestAchievements };
-const completedGamesLink = { path: PageTypes.CompletedGames };
+const perfectGamesLink = { path: PageTypes.PerfectGames };
 
 const RECENT_ACHIEVEMENT_LIMIT = 6;
 const CLOSEST_ACHIEVEMENT_LIMIT = 5;
 const RAREST_ACHIEVEMENT_LIMIT = 5;
-const COMPLETED_GAME_LIMIT = 4;
+const PERFECT_GAME_LIMIT = 4;
 
 const currentUser = useCurrentUserStore();
 
@@ -403,8 +403,8 @@ const lastSyncLabel = computed(() => {
 const recentAchievements = ref<AchievementComposite[]>([]);
 const closestAchievements = ref<AchievementComposite[]>([]);
 const rarestAchievements = ref<AchievementComposite[]>([]);
-const completedGames = ref<CompletedGameComposite[]>([]);
-const completedGamesTotal = ref<number | null>(null);
+const perfectGames = ref<CompletedGameComposite[]>([]);
+const perfectGamesTotal = ref<number | null>(null);
 const highlightsLoading = ref(true);
 const highlightsLoaded = ref(false);
 const highlightsError = ref(false);
@@ -432,7 +432,7 @@ const loadHighlightsAsync = async () => {
             getLatestAchievementsAsync(steamId, 1, RECENT_ACHIEVEMENT_LIMIT, true),
             getClosestAchievementsAsync(steamId, CLOSEST_ACHIEVEMENT_LIMIT, 0, true),
             getRarestAchievementsAsync(steamId, 1, RAREST_ACHIEVEMENT_LIMIT, true),
-            getCompletedGamesAsync(steamId, COMPLETED_GAME_LIMIT, 0, true),
+            getCompletedGamesAsync(steamId, PERFECT_GAME_LIMIT, 0, true),
         ]);
 
         if (token !== loadToken || currentUser.steamId !== steamId)
@@ -448,8 +448,8 @@ const loadHighlightsAsync = async () => {
             rarestAchievements.value = rarest.data;
 
         if (completed.success && completed.data) {
-            completedGames.value = completed.data.items ?? [];
-            completedGamesTotal.value = completed.data.totalCount ?? 0;
+            perfectGames.value = completed.data.items ?? [];
+            perfectGamesTotal.value = completed.data.totalCount ?? 0;
         }
 
         highlightsError.value = !(latest.success && closest.success && rarest.success && completed.success);
@@ -465,8 +465,8 @@ const reloadAsync = async () => {
     recentAchievements.value = [];
     closestAchievements.value = [];
     rarestAchievements.value = [];
-    completedGames.value = [];
-    completedGamesTotal.value = null;
+    perfectGames.value = [];
+    perfectGamesTotal.value = null;
     highlightsLoaded.value = false;
     highlightsError.value = false;
     await loadHighlightsAsync();
@@ -482,8 +482,8 @@ const stats = computed(() => [
     },
     {
         label: 'Perfect games',
-        value: completedGamesTotal.value === null ? '—' : formatNumber(completedGamesTotal.value),
-        note: completedGamesTotal.value === null
+        value: perfectGamesTotal.value === null ? '—' : formatNumber(perfectGamesTotal.value),
+        note: perfectGamesTotal.value === null
             ? (highlightsLoaded.value ? 'unavailable' : 'loading…')
             : 'every achievement earned',
         icon: 'pi pi-verified',
@@ -1181,13 +1181,13 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     }
 }
 
-.completed-grid {
+.perfect-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
     gap: 10px;
 }
 
-.completed-card {
+.perfect-card {
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1204,7 +1204,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     }
 }
 
-.completed-cover {
+.perfect-cover {
     position: relative;
     aspect-ratio: 460 / 215;
     background-color: var(--sav-bg, #101116);
@@ -1278,7 +1278,7 @@ watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
     background: linear-gradient(100deg, color-mix(in srgb, var(--sav-border, #282932) 18%, transparent), color-mix(in srgb, var(--sav-border, #282932) 32%, transparent), color-mix(in srgb, var(--sav-border, #282932) 18%, transparent));
 }
 
-.completed-card.skeleton {
+.perfect-card.skeleton {
     min-height: 150px;
 }
 
