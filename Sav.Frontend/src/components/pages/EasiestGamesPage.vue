@@ -5,7 +5,12 @@
         <CompletionGameCard v-for="item in completionGames" :key="item.appID" :game="item" />
       </div>
 
-      <p v-if="hasLoaded && !completionGames.length" class="empty">
+      <p v-if="loadError && !completionGames.length && !loading" class="empty" role="alert">
+        Could not load games. Check your connection and try again.
+        <Button label="Try again" class="retry-button" :loading="loading" @click="retryLoad" />
+      </p>
+
+      <p v-else-if="hasLoaded && !completionGames.length" class="empty">
         No games with unfinished achievements yet.
       </p>
     </div>
@@ -33,36 +38,70 @@ const currentPage = ref(1);
 const pageSize = ref(25);
 const loading = ref(false);
 const hasLoaded = ref(false);
+const loadError = ref(false);
+let requestToken = 0;
 
 // Fetch games from the API
 const fetchGamesAsync = async () => {
+  const token = ++requestToken;
+  const requestedSteamId = currentUser.steamId;
+  const requestedPage = currentPage.value;
   loading.value = true;
 
   try {
-    const response = await getEasiestGamesToCompleteAsync(currentUser.steamId ?? undefined, currentPage.value, pageSize.value);
+    const response = await getEasiestGamesToCompleteAsync(requestedSteamId ?? undefined, requestedPage, pageSize.value);
 
-    if (!response.success || !response.data)
-      return;
+    if (token !== requestToken || currentUser.steamId !== requestedSteamId)
+      return false;
 
+    if (!response.success || !response.data) {
+      loadError.value = true;
+      return false;
+    }
+
+    loadError.value = false;
     hasLoaded.value = true;
     completionGames.value.push(...(response.data.items ?? []));
-    isMoreGameAvailable.value = currentPage.value * pageSize.value < response.data.totalCount;
+    isMoreGameAvailable.value = requestedPage * pageSize.value < response.data.totalCount;
+    return true;
   } finally {
-    loading.value = false;
+    if (token === requestToken)
+      loading.value = false;
   }
 };
 
 // Load more games
 const loadMoreGames = async () => {
+  if (loading.value || !isMoreGameAvailable.value)
+    return;
   currentPage.value++;
-  await fetchGamesAsync();
+  const loaded = await fetchGamesAsync();
+
+  if (!loaded)
+    currentPage.value--;
+};
+
+const retryLoad = async () => {
+  if (loading.value)
+    return;
+
+  const append = completionGames.value.length > 0;
+  if (append)
+    currentPage.value++;
+
+  const loaded = await fetchGamesAsync();
+
+  if (!loaded && append)
+    currentPage.value--;
 };
 
 const reloadForCurrentUserAsync = async () => {
+  ++requestToken;
   completionGames.value = [];
   currentPage.value = 1;
   isMoreGameAvailable.value = true;
   hasLoaded.value = false;
+  loadError.value = false;
   await fetchGamesAsync();
 };
 
@@ -102,6 +141,11 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
   color: #8f98a0;
   font-size: 15px;
   text-align: center;
+
+  .retry-button {
+    display: block;
+    margin: 16px auto 0;
+  }
 }
 
 .load-more-container {
