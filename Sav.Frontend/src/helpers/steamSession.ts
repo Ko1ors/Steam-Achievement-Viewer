@@ -52,6 +52,7 @@ const syncGamesAndQueueAsync = async (
 export const syncSteamIdAsync = async (
     steamId: string,
     onStage?: (stage: SteamSyncStage) => void,
+    onProfileValidated?: (steamId: string) => void,
 ): Promise<SteamSyncFailure | null> => {
     onStage?.('profile');
     const profileResponse = await updateProfileAsync(steamId);
@@ -61,6 +62,10 @@ export const syncSteamIdAsync = async (
 
     if (profileResponse.data !== 'Success')
         return { stage: 'profile', result: profileResponse.data ?? 'Failed' };
+
+    // Only a validated profile may become the selected user. Persisting here keeps the
+    // previous selection on failure while still preceding the identity-based queue call.
+    onProfileValidated?.(steamId);
 
     return await syncGamesAndQueueAsync(steamId, onStage);
 };

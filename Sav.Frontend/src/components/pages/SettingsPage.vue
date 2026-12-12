@@ -313,10 +313,6 @@ const saveAsync = async () => {
     const previousSteamId = saved.value?.steamId ?? '';
     saving.value = true;
 
-    // Web identity is the header; store it before the PUT so the server resolves this request to the new user.
-    setStoredSteamId(id || null);
-    currentUser.steamId = id || null;
-
     try {
         setStatus('Saving settings...');
 
@@ -345,7 +341,13 @@ const saveAsync = async () => {
             return;
         }
 
-        const failure = await syncSteamIdAsync(response.data.steamId, stage => setStatus(SYNC_MESSAGES[stage]));
+        const failure = await syncSteamIdAsync(
+            response.data.steamId,
+            stage => setStatus(SYNC_MESSAGES[stage]),
+            validatedId => {
+                setStoredSteamId(validatedId);
+                currentUser.steamId = validatedId;
+            });
         await currentUser.loadAsync(true);
         if (failure) {
             setStatus(describeFailure(failure), true);
