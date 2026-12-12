@@ -94,12 +94,12 @@ const signInAsync = async () => {
         if (failure) {
             // The profile step may already have saved the Steam ID, so refresh the shell state
             // before reporting a later failure (e.g. the missing API key) and pointing at Settings.
-            await currentUser.loadAsync();
+            await currentUser.loadAsync(true);
             setStatus(describeFailure(failure), true);
             return;
         }
 
-        await currentUser.loadAsync();
+        await currentUser.loadAsync(true);
         await currentUser.refreshSyncProgressAsync();
 
         const queuedGames = currentUser.queueSize ?? 0;

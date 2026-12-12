@@ -335,19 +335,18 @@ const saveAsync = async () => {
         }
 
         if (!response.data.steamId) {
-            await currentUser.loadAsync();
+            await currentUser.loadAsync(true);
             setStatus('Signed out. Redirecting to the login page...');
             await router.replace(PageTypes.Auth);
             return;
         }
 
         const failure = await syncSteamIdAsync(response.data.steamId, stage => setStatus(SYNC_MESSAGES[stage]));
+        await currentUser.loadAsync(true);
         if (failure) {
             setStatus(describeFailure(failure), true);
             return;
         }
-
-        await currentUser.loadAsync();
         await currentUser.refreshSyncProgressAsync();
 
         // Another client may have changed the saved Steam ID in the meantime.

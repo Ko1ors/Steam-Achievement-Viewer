@@ -20,33 +20,55 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
     const SYNC_PROGRESS_MAX_FAILURES = 3;
     const syncProgressFailures = ref(0);
 
-    let pendingLoad: Promise<void> | null = null;
+    let pendingLoad: Promise<boolean> | null = null;
+    let loadSequence = 0;
 
     const applyCurrentUser = (currentUser: CurrentUser) => {
+        if (steamId.value !== currentUser.steamId) {
+            syncProgress.value = null;
+            syncProgressFailures.value = 0;
+        }
+
         steamId.value = currentUser.steamId;
         profile.value = currentUser.profile;
         queueSize.value = currentUser.queueSize;
     };
 
-    const fetchCurrentUserAsync = async () => {
+    const fetchCurrentUserAsync = async (sequence: number) => {
         loading.value = true;
         try {
             const response = await getCurrentUserAsync();
 
-            if (response.success && response.data)
-                applyCurrentUser(response.data);
+            if (sequence !== loadSequence || !response.success || !response.data)
+                return false;
+
+            applyCurrentUser(response.data);
+            return true;
         } finally {
-            loading.value = false;
+            if (sequence === loadSequence)
+                loading.value = false;
         }
     };
 
-    const loadAsync = async () => {
-        pendingLoad ??= fetchCurrentUserAsync().finally(() => {
-            pendingLoad = null;
-        });
+    const loadAsync = async (force: boolean = false) => {
+        if (!force && pendingLoad) {
+            await pendingLoad;
+            return;
+        }
 
-        await pendingLoad;
-        loaded.value = true;
+        const sequence = ++loadSequence;
+        const promise = fetchCurrentUserAsync(sequence);
+        pendingLoad = promise;
+
+        try {
+            const succeeded = await promise;
+
+            if (sequence === loadSequence)
+                loaded.value = succeeded;
+        } finally {
+            if (pendingLoad === promise)
+                pendingLoad = null;
+        }
     };
 
     const ensureLoadedAsync = async () => {
@@ -73,6 +95,7 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
     };
 
     const setCurrentUserAsync = async (id: string) => {
+        ++loadSequence;
         const response = await updateCurrentUserAsync(id);
 
         if (!response.success || !response.data)

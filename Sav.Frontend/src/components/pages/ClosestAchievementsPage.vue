@@ -14,7 +14,7 @@
             <div class="game-list-container">
                 <ListBox v-model="selectedGame" :options="filteredGames" optionLabel="name" class="game-list"
                  listStyle="height:100%"
-                    :virtualScrollerOptions="{ itemSize: 32 }" @change="() => loadAchievements(false)" >
+                    :virtualScrollerOptions="{ itemSize: 32 }" >
                     <template #option="slotProps">
                         <div class="game-list-item p-2">
                             <GameIconImage
@@ -44,6 +44,20 @@
                 <div v-else-if="closeAchievements.length" class="achievements-list">
                     <AchievementCard v-for="achievement in closeAchievements" :key="`${achievement.appID}-${achievement.apiname}`"
                         :achievement="achievement" />
+                </div>
+
+                <div v-else-if="loadError && !loading" class="list-state empty-state" role="alert">
+                    <i class="pi pi-exclamation-triangle empty-icon" aria-hidden="true"></i>
+                    <p class="empty-title">Could not load achievements.</p>
+                    <p class="empty-detail">Check your connection and try again.</p>
+                    <Button label="Try again" class="retry-button" :loading="loading" @click="retryLoad" />
+                </div>
+
+                <div v-else-if="gamesLoadError && !loading" class="list-state empty-state" role="alert">
+                    <i class="pi pi-exclamation-triangle empty-icon" aria-hidden="true"></i>
+                    <p class="empty-title">Could not load games.</p>
+                    <p class="empty-detail">Check your connection and try again.</p>
+                    <Button label="Try again" class="retry-button" :loading="gamesLoading" @click="retryGamesLoad" />
                 </div>
 
                 <div v-else-if="!loading" class="list-state empty-state">
@@ -102,6 +116,9 @@ const earnedCount = ref(0);
 const totalAchievements = ref(0);
 const loading = ref(false);
 const loadingMore = ref(false);
+const loadError = ref(false);
+const gamesLoading = ref(false);
+const gamesLoadError = ref(false);
 
 const scrollContainer = ref<HTMLElement | null>(null);
 
@@ -125,29 +142,55 @@ const filteredGames = computed(() => {
 });
 
 
-const fetchGames = async () => {
-    const response = await getAchievementGamesAsync(currentUser.steamId ?? undefined, true);
+let gamesRequestToken = 0;
 
-    if(!response.success || !response.data)
-        return;
-    games.value = response.data.map(game => ({
-        appID: game.appID,
-        name: game.name,
-        gameIcon: game.gameIcon,
-        logo: game.logo,
-        gameLogoSmall: game.gameLogoSmall,
-        earnedCount: game.earnedCount,
-        totalCount: game.totalCount,
-    }));
+const fetchGames = async () => {
+    const token = ++gamesRequestToken;
+    const requestedSteamId = currentUser.steamId;
+    gamesLoading.value = true;
+    gamesLoadError.value = false;
+
+    try {
+        const response = await getAchievementGamesAsync(requestedSteamId ?? undefined, true);
+
+        if (token !== gamesRequestToken || currentUser.steamId !== requestedSteamId)
+            return false;
+
+        if (!response.success || !response.data) {
+            gamesLoadError.value = true;
+            return false;
+        }
+
+        games.value = response.data.map(game => ({
+            appID: game.appID,
+            name: game.name,
+            gameIcon: game.gameIcon,
+            logo: game.logo,
+            gameLogoSmall: game.gameLogoSmall,
+            earnedCount: game.earnedCount,
+            totalCount: game.totalCount,
+        }));
+        return true;
+    } finally {
+        if (token === gamesRequestToken)
+            gamesLoading.value = false;
+    }
+};
+
+const retryGamesLoad = async () => {
+    await fetchGames();
 };
 
 let requestToken = 0;
 
 const loadAchievements = async (append: boolean = false) => {
-    if(!selectedGame.value)
-        return;
+    if (!selectedGame.value)
+        return false;
 
     const token = ++requestToken;
+    const requestedSteamId = currentUser.steamId;
+    const requestedAppId = selectedGame.value.appID;
+    const requestedSearch = achievementSearch.value;
 
     if (append)
         loadingMore.value = true;
@@ -156,25 +199,32 @@ const loadAchievements = async (append: boolean = false) => {
 
     try {
         const response = await getAchievementsAsync({
-            steamId: currentUser.steamId ?? undefined,
-            appId: selectedGame.value.appID,
+            steamId: requestedSteamId ?? undefined,
+            appId: requestedAppId,
             locked: true,
             sort: 'GlobalRateDesc',
-            search: achievementSearch.value || undefined,
+            search: requestedSearch || undefined,
             page: currentPage.value,
             count: PAGE_SIZE,
             silent: true,
         });
 
-        if (token !== requestToken || !response.success || !response.data)
-            return;
+        if (token !== requestToken || currentUser.steamId !== requestedSteamId || selectedGame.value?.appID !== requestedAppId)
+            return false;
 
+        if (!response.success || !response.data) {
+            loadError.value = true;
+            return false;
+        }
+
+        loadError.value = false;
         closeAchievements.value = append
             ? [...closeAchievements.value, ...(response.data.items ?? [])]
             : (response.data.items ?? []);
         totalCount.value = response.data.totalCount ?? 0;
         earnedCount.value = response.data.earnedCount ?? 0;
         totalAchievements.value = response.data.totalAchievements ?? 0;
+        return true;
     } finally {
         if (token === requestToken) {
             loading.value = false;
@@ -187,15 +237,34 @@ const loadMoreAchievements = async () => {
     if (loading.value || loadingMore.value || !isMoreAvailable.value)
         return;
     currentPage.value++;
-    await loadAchievements(true);
+    const loaded = await loadAchievements(true);
+
+    if (!loaded)
+        currentPage.value--;
+};
+
+const retryLoad = async () => {
+    if (loading.value || loadingMore.value || !selectedGame.value)
+        return;
+
+    const append = !!closeAchievements.value.length && isMoreAvailable.value;
+    if (append)
+        currentPage.value++;
+
+    const loaded = await loadAchievements(append);
+
+    if (!loaded && append)
+        currentPage.value--;
 };
 
 const resetAchievements = async () => {
+    ++requestToken;
     closeAchievements.value = [];
     currentPage.value = 1;
     totalCount.value = 0;
     earnedCount.value = 0;
     totalAchievements.value = 0;
+    loadError.value = false;
     if (scrollContainer.value)
         scrollContainer.value.scrollTop = 0;
     await loadAchievements(false);
@@ -204,10 +273,17 @@ const resetAchievements = async () => {
 };
 
 const reloadForCurrentUserAsync = async () => {
+    ++gamesRequestToken;
+    ++requestToken;
     games.value = [];
     selectedGame.value = null;
     closeAchievements.value = [];
     currentPage.value = 1;
+    totalCount.value = 0;
+    earnedCount.value = 0;
+    totalAchievements.value = 0;
+    loadError.value = false;
+    gamesLoadError.value = false;
     await fetchGames();
 };
 
@@ -484,6 +560,10 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 
 .list-loading {
     padding: 16px;
+}
+
+.retry-button {
+    margin-top: 16px;
 }
 
 .load-more-container {
