@@ -6,7 +6,7 @@ const ACHIEVEMENTS_BY_PRESET = {
     closest: PageTypes.ClosestAchievements,
     'all-closest': PageTypes.AllClosestAchievements,
     rarest: PageTypes.RarestAchievements,
-    last: PageTypes.LastAchieved,
+    'recently-unlocked': PageTypes.RecentlyUnlocked,
 } as const;
 
 const GAMES_BY_PRESET = {

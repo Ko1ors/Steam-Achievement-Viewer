@@ -105,7 +105,7 @@ const ACHIEVEMENTS_PRESETS: { path: PageTypes; label: string }[] = [
     { path: PageTypes.ClosestAchievements, label: 'Closest' },
     { path: PageTypes.AllClosestAchievements, label: 'All Closest' },
     { path: PageTypes.RarestAchievements, label: 'Rarest' },
-    { path: PageTypes.LastAchieved, label: 'Last Achieved' },
+    { path: PageTypes.RecentlyUnlocked, label: 'Recently Unlocked' },
 ];
 
 const GAMES_PRESETS: { path: PageTypes; label: string }[] = [
