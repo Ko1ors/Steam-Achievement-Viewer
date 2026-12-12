@@ -136,6 +136,7 @@
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading achievements…</p>
                     <p v-else class="panel-empty">No achievements unlocked yet.</p>
+                    <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load recently unlocked achievements.</p>
                 </section>
 
                 <section class="panel">
@@ -166,6 +167,7 @@
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading achievements…</p>
                     <p v-else class="panel-empty">Nothing left to unlock.</p>
+                    <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load closest achievements.</p>
                 </section>
 
                 <section class="panel panel--wide">
@@ -209,6 +211,7 @@
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading perfected games…</p>
                     <p v-else class="panel-empty">No perfected games yet.</p>
+                    <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load perfected games.</p>
                 </section>
 
                 <section class="panel">
@@ -239,6 +242,7 @@
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading achievements…</p>
                     <p v-else class="panel-empty">Every achievement you can reach is unlocked.</p>
+                    <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load rarest achievements.</p>
                 </section>
             </div>
         </div>
@@ -398,6 +402,7 @@ const completedGames = ref<CompletedGameComposite[]>([]);
 const completedGamesTotal = ref<number | null>(null);
 const highlightsLoading = ref(true);
 const highlightsLoaded = ref(false);
+const highlightsError = ref(false);
 let loadToken = 0;
 
 const hideBrokenImage = (event: Event) => {
@@ -415,6 +420,7 @@ const loadHighlightsAsync = async () => {
 
     const token = ++loadToken;
     highlightsLoading.value = true;
+    highlightsError.value = false;
 
     try {
         const [latest, closest, rarest, completed] = await Promise.all([
@@ -424,7 +430,7 @@ const loadHighlightsAsync = async () => {
             getCompletedGamesAsync(steamId, COMPLETED_GAME_LIMIT, 0, true),
         ]);
 
-        if (token !== loadToken)
+        if (token !== loadToken || currentUser.steamId !== steamId)
             return;
 
         if (latest.success && latest.data)
@@ -441,6 +447,7 @@ const loadHighlightsAsync = async () => {
             completedGamesTotal.value = completed.data.totalCount ?? 0;
         }
 
+        highlightsError.value = !(latest.success && closest.success && rarest.success && completed.success);
         highlightsLoaded.value = true;
     } finally {
         if (token === loadToken)
@@ -449,12 +456,14 @@ const loadHighlightsAsync = async () => {
 };
 
 const reloadAsync = async () => {
+    ++loadToken;
     recentAchievements.value = [];
     closestAchievements.value = [];
     rarestAchievements.value = [];
     completedGames.value = [];
     completedGamesTotal.value = null;
     highlightsLoaded.value = false;
+    highlightsError.value = false;
     await loadHighlightsAsync();
 };
 
