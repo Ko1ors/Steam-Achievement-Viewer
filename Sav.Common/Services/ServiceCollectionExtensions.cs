@@ -39,10 +39,9 @@ namespace Sav.Common.Services
 
         public static IServiceCollection AddSteamService(this IServiceCollection services, AppMode mode)
         {
-            if (mode == AppMode.Web)
-                services.AddScoped<ISteamService, SteamService>();
-            else
-                services.AddSingleton<ISteamService, SteamService>();
+            // Scoped in both modes: SteamService owns repositories with long-lived DbContexts,
+            // so a singleton instance would be shared across concurrent request threads.
+            services.AddScoped<ISteamService, SteamService>();
 
             return services;
         }
