@@ -5,6 +5,7 @@ using Sav.Common.Interfaces;
 using Sav.Common.Logs;
 using Sav.Common.Models;
 using Sav.Common.Models.DTOs;
+using Sav.Infrastructure;
 using Sav.Infrastructure.Entities;
 
 namespace Sav.Common.Repositories
@@ -14,6 +15,11 @@ namespace Sav.Common.Repositories
         private readonly IMapper _mapper;
 
         public UserEntityRepository(IMapper mapper) : base()
+        {
+            _mapper = mapper;
+        }
+
+        public UserEntityRepository(IMapper mapper, SteamContext context) : base(context)
         {
             _mapper = mapper;
         }
@@ -158,12 +164,12 @@ namespace Sav.Common.Repositories
         private IQueryable<AchievementComposite> GetUserAchievementCompositesQueryable(string userId)
         {
             Log.Logger.Information("Getting achievement composites for user {UserId}", userId);
+            var userAchievements = _context.UserAchievements.Where(ua => ua.UserId == userId);
             var entityCompositesQuery = from query in GetUserGamesQueryable(userId, true)
                                         from a in query.Achievements
-                                        join ua in _context.UserAchievements
+                                        join ua in userAchievements
                                         on new { a.AppID, a.Apiname } equals new { ua.AppID, ua.Apiname } into uaj
                                         from ua in uaj.DefaultIfEmpty()
-                                        where ua.UserId == userId || ua == null
                                         select new EntityComposite { Game = query, Achievement = a, UserAchievement = ua };
             return entityCompositesQuery.ProjectTo<AchievementComposite>(_mapper.ConfigurationProvider);
         }

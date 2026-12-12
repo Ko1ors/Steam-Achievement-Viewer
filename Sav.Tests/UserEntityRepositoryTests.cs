@@ -1,0 +1,233 @@
+using AutoMapper;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Sav.Common.Mapping;
+using Sav.Common.Repositories;
+using Sav.Infrastructure;
+using Sav.Infrastructure.Entities;
+using Xunit;
+
+namespace Sav.Tests;
+
+public class UserEntityRepositoryTests : IDisposable
+{
+    private const string UserA = "76561198000000001";
+    private const string UserB = "76561198000000002";
+    private const string ShareGame = "10";
+    private const string CompletedGame = "20";
+
+    private readonly SqliteConnection _connection;
+    private readonly SteamContext _context;
+    private readonly UserEntityRepository _repository;
+
+    public UserEntityRepositoryTests()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection.Open();
+
+        var options = new DbContextOptionsBuilder<SteamContext>()
+            .UseSqlite(_connection)
+            .UseLazyLoadingProxies()
+            .Options;
+        _context = new SteamContext(options);
+        _context.Database.EnsureCreated();
+        Seed();
+
+        var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>()).CreateMapper();
+        _repository = new UserEntityRepository(mapper, _context);
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+    }
+
+    [Fact]
+    public void PerGameClosest_OtherPlayersUnlock_DoesNotHideLocked()
+    {
+        var forA = _repository.GetUserGameClosestAchievements(UserA, ShareGame).Select(a => a.Apiname).ToList();
+        var forB = _repository.GetUserGameClosestAchievements(UserB, ShareGame).Select(a => a.Apiname).ToList();
+
+        Assert.Equal(new[] { "a2", "a3", "a4" }, forA);
+        Assert.Equal(new[] { "a1", "a3", "a4" }, forB);
+        Assert.Contains("a3", forA);
+        Assert.Contains("a3", forB);
+    }
+
+    [Fact]
+    public void AllGamesClosest_IncludesBothLocked_PerProfile()
+    {
+        var forA = _repository.GetUserClosestAchievements(UserA, 50, 0).Select(a => a.Apiname).ToList();
+        var forB = _repository.GetUserClosestAchievements(UserB, 50, 0).Select(a => a.Apiname).ToList();
+
+        Assert.Equal(new[] { "a2", "a3", "a4" }, forA);
+        Assert.Equal(new[] { "a1", "a3", "a4" }, forB);
+    }
+
+    [Fact]
+    public void Rarest_IncludesLocked_OrderedLowestFirst_ExcludesUnknownRate()
+    {
+        var forA = _repository.GetUserRarestAchievements(UserA, 1, 50).Select(a => a.Apiname).ToList();
+        var forB = _repository.GetUserRarestAchievements(UserB, 1, 50).Select(a => a.Apiname).ToList();
+
+        Assert.Equal(new[] { "a3", "a2" }, forA);
+        Assert.Equal(new[] { "a3", "a1" }, forB);
+    }
+
+    [Fact]
+    public void LatestUnlocks_ReturnsOnlyOwnUnlocks_NewestFirst()
+    {
+        var forA = _repository.GetUserLatestAchievements(UserA, 1, 50).ToList();
+        var forB = _repository.GetUserLatestAchievements(UserB, 1, 50).ToList();
+
+        Assert.Equal(new[] { "c2", "c1", "a1" }, forA.Select(a => a.Apiname).ToArray());
+        Assert.Equal(new DateTime(2026, 1, 2, 10, 0, 0), forA.Single(a => a.Apiname == "a1").UnlockTime);
+        Assert.All(forA, a => Assert.True(a.Unlocked));
+
+        Assert.Single(forB);
+        Assert.Equal("a2", forB[0].Apiname);
+        Assert.Equal(new DateTime(2026, 1, 3, 10, 0, 0), forB[0].UnlockTime);
+    }
+
+    [Fact]
+    public void AllAchievements_EachProfileSeesOwnRows_UnlockedOnlyTheirOwn()
+    {
+        var forA = _repository.GetUserAchievementComposites(UserA).ToList();
+        var forB = _repository.GetUserAchievementComposites(UserB).ToList();
+
+        Assert.Equal(4, forA.Count(a => a.AppID == ShareGame));
+        Assert.Equal(1, forA.Count(a => a.AppID == ShareGame && a.Unlocked));
+        Assert.Equal(4, forB.Count(a => a.AppID == ShareGame));
+        Assert.Single(forB, a => a.Unlocked);
+        Assert.Equal("a2", forB.Single(a => a.Unlocked).Apiname);
+        Assert.Contains(forA, a => a.Apiname == "a1" && a.Unlocked);
+        Assert.Contains(forA, a => a.Apiname == "a2" && !a.Unlocked);
+    }
+
+    [Fact]
+    public void SwitchingBackAndForth_KeepsCorrectLockedLists()
+    {
+        Assert.Contains("a3", _repository.GetUserGameClosestAchievements(UserA, ShareGame).Select(a => a.Apiname));
+        Assert.Contains("a3", _repository.GetUserGameClosestAchievements(UserB, ShareGame).Select(a => a.Apiname));
+        Assert.Equal(new[] { "a2", "a3", "a4" }, _repository.GetUserGameClosestAchievements(UserA, ShareGame).Select(a => a.Apiname).ToArray());
+    }
+
+    [Fact]
+    public void Counts_CompletedAndTotal_ArePerProfile()
+    {
+        Assert.Equal(3, _repository.GetUserCompletedAchievementsCount(UserA));
+        Assert.Equal(1, _repository.GetUserCompletedAchievementsCount(UserB));
+        Assert.Equal(6, _repository.GetUserTotalAchievementsCount(UserA));
+        Assert.Equal(4, _repository.GetUserTotalAchievementsCount(UserB));
+    }
+
+    [Fact]
+    public async Task UnknownRate_KeepsSentinel_WhileRealZeroRemainsZero()
+    {
+        var composites = _repository.GetUserAchievementComposites(UserA).ToList();
+        Assert.Contains(composites, a => a.Apiname == "a3" && a.Percent == 0f);
+        Assert.Contains(composites, a => a.Apiname == "a4" && a.Percent == -1f);
+
+        var rarest = _repository.GetUserRarestAchievements(UserA, 1, 50).ToList();
+        Assert.DoesNotContain(rarest, a => a.Percent == -1f);
+        Assert.Contains(rarest, a => a.Apiname == "a3");
+
+        var easiest = await _repository.GetPagedUserEasiestGamesToCompleteAsync(UserA, 1, 50);
+        var gameA = Assert.Single(easiest.Items, g => g.AppID == ShareGame);
+        // -1 (unknown) currently included; pinned.
+        Assert.Equal(-1f, gameA.LowestAchievementPercentage);
+        Assert.Equal((50f + 30f + 0f - 1f) / 4f, gameA.AverageAchievementsPercentage);
+    }
+
+    [Fact]
+    public async Task CompletedGames_OnlyFullyUnlockedGame_Listed()
+    {
+        var completed = await _repository.GetPagedUserCompletedGamesAsync(UserA, 10, 0);
+
+        Assert.Equal(1, completed.TotalCount);
+        var item = Assert.Single(completed.Items);
+        Assert.Equal(CompletedGame, item.Game.AppID);
+        Assert.Equal(2, item.Achievements.Count());
+        Assert.Equal(new DateTime(2026, 2, 2, 10, 0, 0), item.CompletedAt);
+    }
+
+    private void Seed()
+    {
+        _context.Users.AddRange(
+            MakeUser(UserA, "Player A"),
+            MakeUser(UserB, "Player B"));
+
+        _context.Games.AddRange(
+            new GameEntity { AppID = ShareGame, Name = "Shared Game", Logo = "logo10", StoreLink = "store/10" },
+            new GameEntity { AppID = CompletedGame, Name = "Done Game", Logo = "logo20", StoreLink = "store/20" },
+            new GameEntity { AppID = "30", Name = "Empty Game", Logo = "logo30", StoreLink = "store/30" });
+
+        _context.Achievements.AddRange(
+            MakeAchievement(ShareGame, "a1", 50f),
+            MakeAchievement(ShareGame, "a2", 30f),
+            MakeAchievement(ShareGame, "a3", 0f),
+            MakeAchievement(ShareGame, "a4", -1f),
+            MakeAchievement(CompletedGame, "c1", 80f),
+            MakeAchievement(CompletedGame, "c2", 60f));
+
+        _context.UserGames.AddRange(
+            MakeUserGame(UserA, ShareGame),
+            MakeUserGame(UserB, ShareGame),
+            MakeUserGame(UserA, CompletedGame),
+            MakeUserGame(UserA, "30"));
+
+        _context.UserAchievements.AddRange(
+            MakeUnlock(UserA, ShareGame, "a1", new DateTime(2026, 1, 2, 10, 0, 0)),
+            MakeUnlock(UserB, ShareGame, "a2", new DateTime(2026, 1, 3, 10, 0, 0)),
+            MakeUnlock(UserA, CompletedGame, "c1", new DateTime(2026, 2, 1, 10, 0, 0)),
+            MakeUnlock(UserA, CompletedGame, "c2", new DateTime(2026, 2, 2, 10, 0, 0)));
+
+        _context.SaveChanges();
+    }
+
+    private static UserEntity MakeUser(string steamId64, string name) => new()
+    {
+        SteamID64 = steamId64,
+        SteamID = name,
+        OnlineState = "online",
+        StateMessage = "",
+        PrivacyState = "public",
+        AvatarIcon = "icon",
+        AvatarMedium = "medium",
+        AvatarFull = "full",
+        TradeBanState = "None",
+        CustomURL = "",
+        Headline = "",
+        Location = "",
+        Realname = name,
+        Summary = ""
+    };
+
+    private static AchievementEntity MakeAchievement(string appId, string apiname, float percent) => new()
+    {
+        AppID = appId,
+        Apiname = apiname,
+        Name = apiname,
+        Description = $"Description {apiname}",
+        IconClosed = $"closed-{apiname}",
+        IconOpen = $"open-{apiname}",
+        Percent = percent
+    };
+
+    private static UserGameEntity MakeUserGame(string userId, string appId) => new()
+    {
+        UserId = userId,
+        AppID = appId,
+        StatsLink = $"https://steamcommunity.com/stats/{appId}/achievements",
+        SyncStatus = GameSyncStatus.Synced
+    };
+
+    private static UserAchievementEntity MakeUnlock(string userId, string appId, string apiname, DateTime unlockTime) => new()
+    {
+        UserId = userId,
+        AppID = appId,
+        Apiname = apiname,
+        UnlockTime = unlockTime
+    };
+}
