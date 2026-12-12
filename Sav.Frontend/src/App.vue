@@ -12,6 +12,8 @@ body,
 
 body {
   overflow: hidden;
+  font-family: "Inter var", system-ui, sans-serif;
+  color: var(--sav-text, #f5f5fb);
   background-color: var(--sav-bg, #101116);
 }
 
@@ -33,6 +35,7 @@ body {
   --sav-accent-soft: #b8a2ff;
   --sav-accent-dim: rgba(165, 136, 255, 0.18);
   /* PrimeVue widgets (buttons, inputs, toasts) follow the same palette. */
+  --font-family: "Inter var", system-ui, sans-serif;
   --primary-color: var(--sav-accent);
   --primary-color-text: #101116;
   --highlight-bg: var(--sav-accent-dim);
@@ -68,5 +71,20 @@ body {
 
 ::-webkit-scrollbar-corner {
   background-color: var(--sav-bg, #101116);
+}
+</style>
+<style>
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--sav-accent-soft);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 </style>

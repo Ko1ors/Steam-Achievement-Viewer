@@ -1,38 +1,37 @@
 import type { RouteLocationRaw } from 'vue-router';
 import { PageTypes } from '@/helpers/routing';
-import { firstStringQuery } from '@/router/presets';
+import { parseAchievementsPreset, parseGamesPreset, firstStringQuery } from '@/router/presets';
+
+const ACHIEVEMENTS_BY_PRESET = {
+    closest: PageTypes.ClosestAchievements,
+    'all-closest': PageTypes.AllClosestAchievements,
+    rarest: PageTypes.RarestAchievements,
+    last: PageTypes.LastAchieved,
+} as const;
+
+const GAMES_BY_PRESET = {
+    completed: PageTypes.CompletedGames,
+    easiest: PageTypes.EasiestGames,
+} as const;
 
 type LegacyTarget = (to: { query: Record<string, unknown> }) => RouteLocationRaw;
 
+function withoutPreset(query: Record<string, unknown>) {
+    const rest = firstStringQuery(query);
+    delete rest.preset;
+    return rest;
+}
+
+// Short-lived preset bookmarks resolve to the proper report page URL, keeping any other filters.
 export const legacyRedirects: Record<string, LegacyTarget> = {
-    [PageTypes.ClosestAchievements]: to => ({
-        path: PageTypes.Achievements,
-        query: { ...firstStringQuery(to.query), preset: 'closest' },
+    [PageTypes.Achievements]: to => ({
+        path: ACHIEVEMENTS_BY_PRESET[parseAchievementsPreset(to.query.preset)],
+        query: withoutPreset(to.query),
         replace: true,
     }),
-    [PageTypes.AllClosestAchievements]: to => ({
-        path: PageTypes.Achievements,
-        query: { ...firstStringQuery(to.query), preset: 'all-closest' },
-        replace: true,
-    }),
-    [PageTypes.RarestAchievements]: to => ({
-        path: PageTypes.Achievements,
-        query: { ...firstStringQuery(to.query), preset: 'rarest' },
-        replace: true,
-    }),
-    [PageTypes.LastAchieved]: to => ({
-        path: PageTypes.Achievements,
-        query: { ...firstStringQuery(to.query), preset: 'last' },
-        replace: true,
-    }),
-    [PageTypes.CompletedGames]: to => ({
-        path: PageTypes.Games,
-        query: { ...firstStringQuery(to.query), preset: 'completed' },
-        replace: true,
-    }),
-    [PageTypes.EasiestGames]: to => ({
-        path: PageTypes.Games,
-        query: { ...firstStringQuery(to.query), preset: 'easiest' },
+    [PageTypes.Games]: to => ({
+        path: GAMES_BY_PRESET[parseGamesPreset(to.query.preset)],
+        query: withoutPreset(to.query),
         replace: true,
     }),
 };

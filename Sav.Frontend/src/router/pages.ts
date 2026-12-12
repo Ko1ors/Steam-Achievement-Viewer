@@ -1,8 +1,6 @@
 import type { RouteComponent } from 'vue-router';
 import { PageTypes } from '@/helpers/routing';
 import HomePage from '@/components/pages/HomePage.vue';
-import AchievementsPage from '@/components/pages/AchievementsPage.vue';
-import GamesPage from '@/components/pages/GamesPage.vue';
 import SettingsPage from '@/components/pages/SettingsPage.vue';
 import AuthPage from '@/components/pages/AuthPage.vue';
 
@@ -10,7 +8,9 @@ export interface AppPage {
     path: PageTypes;
     label: string;
     icon: string;
-    component: RouteComponent;
+    // Absent for section entries (Achievements, Games): the router redirects
+    // them to their default report page instead of rendering a component.
+    component?: RouteComponent;
 }
 
 export const appPages: AppPage[] = [
@@ -23,14 +23,12 @@ export const appPages: AppPage[] = [
     {
         path: PageTypes.Achievements,
         label: 'Achievements',
-        icon: 'pi pi-trophy',
-        component: AchievementsPage
+        icon: 'pi pi-trophy'
     },
     {
         path: PageTypes.Games,
         label: 'Games',
-        icon: 'pi pi-th-large',
-        component: GamesPage
+        icon: 'pi pi-th-large'
     },
     {
         path: PageTypes.Settings,

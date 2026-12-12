@@ -35,5 +35,7 @@ export interface AchievementsQueryParams {
 
 /** Unknown global rates use the -1 sentinel and must never render as 0.0%. */
 export function formatGlobalRate(percent: number): string {
-    return percent < 0 ? 'Rate unknown' : `${percent.toFixed(1)}%`;
+    if (!Number.isFinite(percent) || percent < 0) return '?';
+    if (percent > 0 && percent < 0.1) return '<0.1%';
+    return `${percent.toFixed(1)}%`;
 }

@@ -4,17 +4,37 @@ import { appPages } from '@/router/pages';
 import { legacyRedirects } from '@/router/legacyRedirects';
 import { PageTypes } from '@/helpers/routing';
 import { useCurrentUserStore } from '@/stores/currentUser';
+import ClosestAchievementsPage from '@/components/pages/ClosestAchievementsPage.vue';
+import AllClosestAchievementsPage from '@/components/pages/AllClosestAchievementsPage.vue';
+import RareAchievementsPage from '@/components/pages/RareAchievementsPage.vue';
+import LastAchievedPage from '@/components/pages/LastAchievedPage.vue';
+import CompletedGamesPage from '@/components/pages/CompletedGamesPage.vue';
+import EasiestGamesPage from '@/components/pages/EasiestGamesPage.vue';
+
+// Each report is a proper page URL, as before Study 02 navigation.
+// Achievements / Games are section entries that land on their default report.
+const reportRoutes: RouteRecordRaw[] = [
+    { path: PageTypes.ClosestAchievements, component: ClosestAchievementsPage },
+    { path: PageTypes.AllClosestAchievements, component: AllClosestAchievementsPage },
+    { path: PageTypes.RarestAchievements, component: RareAchievementsPage },
+    { path: PageTypes.LastAchieved, component: LastAchievedPage },
+    { path: PageTypes.CompletedGames, component: CompletedGamesPage },
+    { path: PageTypes.EasiestGames, component: EasiestGamesPage },
+];
 
 const routes: RouteRecordRaw[] = [
     {
         path: '/',
         component: MasterPage,
         children: [
-            ...appPages.map(page => ({
+            // Redirects first: /Achievements?preset=… must resolve before any
+            // component route for the same path can match.
+            ...Object.entries(legacyRedirects).map(([path, redirect]) => ({ path, redirect })),
+            ...appPages.flatMap(page => page.component ? [{
                 path: page.path === PageTypes.Home ? '' : page.path,
                 component: page.component,
-            })),
-            ...Object.entries(legacyRedirects).map(([path, redirect]) => ({ path, redirect })),
+            }] : []),
+            ...reportRoutes,
         ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -29,10 +49,12 @@ router.beforeEach(async to => {
     const currentUser = useCurrentUserStore();
     await currentUser.ensureLoadedAsync();
 
-    const isLegacyPath = to.path in legacyRedirects;
+    const isRedirect = to.path in legacyRedirects
+        || to.path === PageTypes.Achievements
+        || to.path === PageTypes.Games;
 
     // v1 kept Settings reachable while no user was loaded (the Steam Web API key lives there)
-    const isAlwaysAvailable = !isLegacyPath && (to.path === PageTypes.Auth || to.path === PageTypes.Settings);
+    const isAlwaysAvailable = !isRedirect && (to.path === PageTypes.Auth || to.path === PageTypes.Settings);
 
     if (!currentUser.isLoggedIn && !isAlwaysAvailable)
         return { path: PageTypes.Auth };

@@ -36,7 +36,7 @@ const currentGame = computed(() => progress.value?.lastGameName ?? '');
     border: 1px solid var(--sav-border, #282932);
     border-radius: 8px;
     background-color: var(--sav-panel, #15161e);
-    font-family: Arial, sans-serif;
+    font-family: inherit;
 }
 
 .sync-head {
