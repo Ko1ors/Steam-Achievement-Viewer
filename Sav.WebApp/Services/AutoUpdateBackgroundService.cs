@@ -1,25 +1,21 @@
-using Sav.Common;
 using Sav.Common.Interfaces;
 using Sav.Common.Services;
 
 namespace Sav.WebApp.Services
 {
     /// <summary>
-    /// Desktop refreshes the single configured user. Web refreshes every known user on the global
-    /// interval, tracking the last run on each user row.
+    /// Refreshes the configured desktop profile on its saved schedule.
     /// </summary>
     public class AutoUpdateBackgroundService : BackgroundService
     {
         private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
 
         private readonly IServiceScopeFactory _scopeFactory;
-        private readonly AppMode _mode;
         private readonly ILogger<AutoUpdateBackgroundService> _logger;
 
-        public AutoUpdateBackgroundService(IServiceScopeFactory scopeFactory, AppMode mode, ILogger<AutoUpdateBackgroundService> logger)
+        public AutoUpdateBackgroundService(IServiceScopeFactory scopeFactory, ILogger<AutoUpdateBackgroundService> logger)
         {
             _scopeFactory = scopeFactory;
-            _mode = mode;
             _logger = logger;
         }
 
@@ -43,27 +39,13 @@ namespace Sav.WebApp.Services
                 var settings = settingsService.Get();
                 var interval = TimeSpan.FromMinutes(Math.Max(1, settings.AutoUpdateIntervalMinutes));
 
-                if (_mode == AppMode.Web)
-                {
-                    var userRepository = scope.ServiceProvider.GetRequiredService<IUserEntityRepository>();
-                    foreach (var user in userRepository.GetUsersForAutoUpdate())
-                    {
-                        if (user.LastAutoUpdateUtc is { } lastUpdate && DateTime.UtcNow - lastUpdate < interval)
-                            continue;
-
-                        await RunUpdateForUserAsync(scope.ServiceProvider, user.SteamID64, userRepository, stoppingToken);
-                    }
-
-                    return;
-                }
-
                 if (string.IsNullOrWhiteSpace(settings.SteamID))
                     return;
 
                 if (settings.LastAutoUpdateUtc is { } desktopLastUpdate && DateTime.UtcNow - desktopLastUpdate < interval)
                     return;
 
-                await RunUpdateForUserAsync(scope.ServiceProvider, settings.SteamID, null, stoppingToken);
+                await RunUpdateForUserAsync(scope.ServiceProvider, settings.SteamID, stoppingToken);
                 settings.LastAutoUpdateUtc = DateTime.UtcNow;
                 settingsService.Save(settings);
             }
@@ -77,7 +59,7 @@ namespace Sav.WebApp.Services
             }
         }
 
-        private async Task RunUpdateForUserAsync(IServiceProvider services, string steamId, IUserEntityRepository? userRepository, CancellationToken stoppingToken)
+        private async Task RunUpdateForUserAsync(IServiceProvider services, string steamId, CancellationToken stoppingToken)
         {
             var steamService = services.GetRequiredService<ISteamService>();
             _logger.LogInformation("Auto update started for {SteamId}", steamId);
@@ -91,7 +73,6 @@ namespace Sav.WebApp.Services
 
             steamService.QueueAchievementsUpdate(steamId);
 
-            userRepository?.SetLastAutoUpdateUtc(steamId, DateTime.UtcNow);
             _logger.LogInformation("Auto update finished for {SteamId}, profile {ProfileResult}", steamId, profileResult);
             stoppingToken.ThrowIfCancellationRequested();
         }

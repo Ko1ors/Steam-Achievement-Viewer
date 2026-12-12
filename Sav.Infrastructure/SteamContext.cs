@@ -15,8 +15,6 @@ namespace Sav.Infrastructure
 
         public DbSet<AchievementEntity> Achievements { get; set; }
 
-        private readonly string? _dbPath;
-
         public SteamContext()
         {
         }
@@ -28,7 +26,7 @@ namespace Sav.Infrastructure
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
-                optionsBuilder.UseLazyLoadingProxies().UseSqlite($"Data Source={_dbPath ?? "sav.db"}").EnableSensitiveDataLogging();
+                optionsBuilder.UseLazyLoadingProxies().UseSqlite("Data Source=sav.db");
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
