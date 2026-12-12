@@ -182,13 +182,13 @@ namespace Sav.Common.Repositories
 
         public IEnumerable<AchievementComposite> GetUserClosestAchievements(string userId, int take, int skip)
         {
-            Log.Logger.Information("Getting closest achievements for user {UserId}, {Take}, {Skip}", userId, take, skip);
+            Log.Logger.Information("Getting most common locked achievements for user {UserId}, {Take}, {Skip}", userId, take, skip);
             return GetUserAchievementCompositesQueryable(userId).OrderByDescending(e => e.Percent).Where(e => !e.Unlocked).Skip(skip).Take(take).ToList();
         }
 
         public IEnumerable<AchievementComposite> GetUserGameClosestAchievements(string userId, string appId)
         {
-            Log.Logger.Information("Getting closest achievements for user {UserId}, {AppId}", userId, appId);
+            Log.Logger.Information("Getting most common locked achievements for user {UserId}, {AppId}", userId, appId);
             return GetUserAchievementCompositesQueryable(userId).Where(ac => ac.AppID == appId && !ac.Unlocked).OrderByDescending(e => e.Percent).ToList();
         }
 

@@ -36,8 +36,8 @@ SAV provides users with functionality like:
 - Check the latest achievements of the player.
 - View the player's rarest achievements.
 - Track progress towards completing all achievements for a game.
-- View closest achievements for a specific game.
-- View closest achievements across all games in the library.
+- View most common (most widely unlocked) locked achievements for a specific game.
+- View most common locked achievements across all games in the library.
 - View the list of perfect games.
 - Configure the saved Steam ID, Steam Web API key, auto update interval and update type in Settings.
 
@@ -68,11 +68,11 @@ Once a user has entered a steam id, we can see a process of loading all of playe
 
 <img src="images\image_1.png" width="700"> 
 
-Let's say we want to check Closest Achievements for the Witcher game. We can do it by accessing the CLOSEST ACHIEVEMENTS tab and searching for a game like so:
+Let's say we want to check Most Common Achievements for the Witcher game. We can do it by accessing the MOST COMMON BY GAME tab and searching for a game like so:
 
 <img src="images\image_2.png" width="700">
 
-If we want to check all closest achievements we have to click ALL CLOSEST ACHIEVEMENTS tab:
+If we want to check the most common achievements across the whole library we have to click MOST COMMON ACHIEVEMENTS tab:
 
 <img src="images\image_3.png" width="700">
 

@@ -2,8 +2,8 @@ export type AchievementsPreset = 'closest' | 'all-closest' | 'rarest' | 'recentl
 export type GamesPreset = 'perfect' | 'easiest';
 
 export const ACHIEVEMENTS_PRESETS: { value: AchievementsPreset; label: string }[] = [
-    { value: 'closest', label: 'Closest' },
-    { value: 'all-closest', label: 'All Closest' },
+    { value: 'closest', label: 'Most Common by Game' },
+    { value: 'all-closest', label: 'Most Common' },
     { value: 'rarest', label: 'Rarest' },
     { value: 'recently-unlocked', label: 'Recently Unlocked' },
 ];

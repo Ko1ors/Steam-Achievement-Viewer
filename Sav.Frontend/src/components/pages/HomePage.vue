@@ -143,7 +143,7 @@
                     <header class="panel-head">
                         <div>
                             <h2 class="panel-title">
-                                <i class="pi pi-compass" aria-hidden="true"></i>Closest to unlock
+                                <i class="pi pi-compass" aria-hidden="true"></i>Most Common
                             </h2>
                             <p class="panel-subtitle">Most commonly unlocked achievements still missing</p>
                         </div>
@@ -166,7 +166,7 @@
                     </ul>
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading achievements…</p>
-                    <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load closest achievements.</p>
+                    <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load most common achievements.</p>
                     <p v-else class="panel-empty">Nothing left to unlock.</p>
                 </section>
 
