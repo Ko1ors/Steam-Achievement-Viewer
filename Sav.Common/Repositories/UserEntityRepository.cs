@@ -272,5 +272,76 @@ namespace Sav.Common.Repositories
             Log.Logger.Information("Completed games count: {Count}", pagedResult.TotalCount);
             return pagedResult;
         }
+
+        public async Task<AchievementsPage> GetUserAchievementsPageAsync(string userId, AchievementsQuery query)
+        {
+            Log.Logger.Information("Getting achievements page for user {UserId}, {AppId}, LockedOnly {LockedOnly}, Sort {Sort}, {Page}/{Count}",
+                userId, query.AppId ?? "all", query.LockedOnly, query.Sort, query.Page, query.Count);
+
+            var page = Math.Max(1, query.Page);
+            var count = Math.Clamp(query.Count, 1, 200);
+            var composites = GetUserAchievementCompositesQueryable(userId);
+
+            if (!string.IsNullOrWhiteSpace(query.AppId))
+                composites = composites.Where(a => a.AppID == query.AppId);
+
+            var afterStatus = query.LockedOnly ? composites.Where(a => !a.Unlocked) : composites.Where(a => a.Unlocked);
+
+            var filtered = afterStatus;
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var pattern = $"%{query.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+                filtered = filtered.Where(a =>
+                    EF.Functions.Like(a.Name, pattern, "\\")
+                    || EF.Functions.Like(a.Description, pattern, "\\")
+                    || EF.Functions.Like(a.GameName, pattern, "\\"));
+            }
+
+            var sorted = query.Sort switch
+            {
+                AchievementSort.GlobalRateAsc => filtered.OrderBy(a => a.Percent == -1 ? 1 : 0).ThenBy(a => a.Percent),
+                AchievementSort.NewestFirst => filtered.OrderByDescending(a => a.UnlockTime),
+                AchievementSort.OldestFirst => filtered.OrderBy(a => a.UnlockTime),
+                AchievementSort.NameAsc => filtered.OrderBy(a => a.Name),
+                _ => filtered.OrderByDescending(a => a.Percent == -1 ? 0 : 1).ThenByDescending(a => a.Percent),
+            };
+            sorted = sorted.ThenBy(a => a.GameName).ThenBy(a => a.Name).ThenBy(a => a.Apiname);
+
+            var totalCount = await filtered.CountAsync();
+            var items = await sorted.Skip((page - 1) * count).Take(count).ToListAsync();
+            var scoped = composites;
+            var earnedCount = await scoped.CountAsync(a => a.Unlocked);
+            var totalAchievements = await scoped.CountAsync();
+
+            return new AchievementsPage
+            {
+                Items = items,
+                Page = page,
+                Count = count,
+                TotalCount = totalCount,
+                EarnedCount = earnedCount,
+                TotalAchievements = totalAchievements,
+            };
+        }
+
+        public IEnumerable<AchievementGameOption> GetUserAchievementGames(string userId)
+        {
+            Log.Logger.Information("Getting achievement games for picker, user {UserId}", userId);
+
+            return GetUserUserGamesQueryable(userId, true)
+                .Select(ug => new AchievementGameOption
+                {
+                    AppID = ug.Game.AppID,
+                    Name = ug.Game.Name,
+                    GameIcon = ug.Game.GameIcon,
+                    Logo = ug.Game.Logo,
+                    GameLogoSmall = ug.Game.GameLogoSmall,
+                    TotalCount = ug.Game.Achievements.Count,
+                    EarnedCount = ug.UserAchievements.Count(ua => ua.UserId == userId),
+                    IsCompleted = ug.Game.Achievements.Count > 0 && ug.UserAchievements.Count(ua => ua.UserId == userId) == ug.Game.Achievements.Count,
+                })
+                .OrderBy(g => g.Name)
+                .AsEnumerable();
+        }
     }
 }

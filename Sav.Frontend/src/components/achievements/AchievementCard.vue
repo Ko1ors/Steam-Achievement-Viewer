@@ -1,169 +1,224 @@
-<template>
-    <div class="achievement-card">
-        <div class="achievement-content">
-            <div class="achievement-icon-container">
-                <img :src="achievement[iconField]" alt="Achievement icon" class="achievement-icon"/>
-            </div>
-
-            <div class="achievement-details">
-                <div v-if="showGame && achievement.gameName" class="achievement-game">
-                    <img v-if="achievement.gameIcon" :src="achievement.gameIcon" alt="" class="game-icon" />
-                    <span class="game-name">{{ achievement.gameName }}</span>
-                </div>
-                <h3 class="achievement-name">{{ achievement.name }}</h3>
-                <p class="achievement-description">{{ achievement.description }}</p>
-                <p class="achievement-percent">{{ achievement.percent }}%</p>
-                <p v-if="showUnlockTime" class="achievement-percent">{{ formatUnlockTime(achievement.unlockTime) }}</p>
-            </div>
+﻿<template>
+    <article
+        class="achievement-card"
+        :class="{ 'is-unlocked': achievement.unlocked }"
+        tabindex="-1"
+        :data-achievement-key="rowKey"
+        :aria-label="`${achievement.name}, ${achievement.unlocked ? 'unlocked' : 'locked'}`">
+        <div class="achievement-icon-container">
+            <img
+                :src="achievement.unlocked ? achievement.iconClosed : achievement.iconOpen"
+                :alt="achievement.name"
+                class="achievement-icon"
+                loading="lazy"
+                @error="hideBrokenImage" />
+            <span v-if="achievement.unlocked" class="unlock-mark" aria-hidden="true">
+                <i class="pi pi-check"></i>
+            </span>
         </div>
-    </div>
+
+        <div class="achievement-details">
+            <div v-if="showGame && achievement.gameName" class="achievement-game">
+                <img v-if="achievement.gameIcon" :src="achievement.gameIcon" alt="" class="game-icon" loading="lazy" />
+                <span class="game-name" :title="achievement.gameName">{{ achievement.gameName }}</span>
+            </div>
+            <h3 class="achievement-name" :title="achievement.name">{{ achievement.name }}</h3>
+            <p v-if="achievement.description" class="achievement-description">{{ achievement.description }}</p>
+            <p v-if="showUnlockTime && unlockLabel" class="achievement-unlock-time">{{ unlockLabel }}</p>
+        </div>
+
+        <div class="achievement-rate" :class="{ 'is-unknown': rateIsUnknown }">
+            <span class="achievement-percent">{{ rateLabel }}</span>
+            <span class="achievement-percent-caption">{{ rateIsUnknown ? 'global rate' : 'have this' }}</span>
+        </div>
+    </article>
 </template>
 
-<script setup>
-// Props
-const props = defineProps({
-    achievement: {
-        type: Object,
-        required: true
-    },
-    showUnlockTime: {
-        type: Boolean,
-        default: false
-    },
-    iconField: {
-        type: String,
-        default: 'iconOpen'
-    },
-    showGame: {
-        type: Boolean,
-        default: false
-    }
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { AchievementComposite } from '@/models/API/AchievementComposite';
+import { formatGlobalRate } from '@/models/API/AchievementsPage';
+
+const props = withDefaults(defineProps<{
+    achievement: AchievementComposite;
+    showUnlockTime?: boolean;
+    iconField?: string;
+    showGame?: boolean;
+}>(), {
+    showUnlockTime: false,
+    iconField: 'iconOpen',
+    showGame: false,
 });
 
-const formatUnlockTime = (unlockTime) => {
-    if (!unlockTime) return '';
+const rowKey = computed(() => `${props.achievement.appID}:${props.achievement.apiname}`);
+const rateIsUnknown = computed(() => props.achievement.percent < 0);
+const rateLabel = computed(() => formatGlobalRate(props.achievement.percent));
 
+const unlockLabel = computed(() => {
+    const unlockTime = props.achievement.unlockTime;
+    if (!unlockTime)
+        return '';
     const date = new Date(unlockTime);
-    if (isNaN(date.getTime())) return '';
+    return Number.isNaN(date.getTime()) ? '' : `Unlocked ${date.toLocaleString('en-US')}`;
+});
 
-    return date.toLocaleString('en-US');
+const hideBrokenImage = (event: Event) => {
+    (event.target as HTMLImageElement).style.visibility = 'hidden';
 };
 </script>
 
 <style scoped lang="scss">
 .achievement-card {
-    width: min(630px, calc(100% - 20px));
-    background-color: #1B2838;
-    margin: 10px;
-}
-
-.achievement-content {
-    margin: 10px;
     display: flex;
     align-items: center;
-    min-width: 0;
+    gap: 10px;
+    width: 100%;
+    max-width: 960px;
+    margin: 0;
+    padding: 6px 14px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--sav-border, #34313f);
+    background-color: var(--sav-panel, #1c1b22);
+    color: var(--sav-text, #f2f1f6);
+
+    &.is-unlocked {
+        box-shadow: inset 3px 0 0 var(--sav-accent, #7c4dff);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sav-accent, #7c4dff);
+        outline-offset: -2px;
+    }
 }
 
 .achievement-icon-container {
-    width: 60px;
-    height: 60px;
-    margin: 0 10px 0 10px;
-    background-color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: var(--sav-panel-raised, #26242f);
 }
 
 .achievement-icon {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+    display: block;
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+}
+
+.unlock-mark {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: var(--sav-accent, #7c4dff);
+    color: #ffffff;
+    font-size: 10px;
 }
 
 .achievement-details {
     flex: 1;
     min-width: 0;
-    margin: 5px;
-    max-width: 480px;
 }
 
 .achievement-game {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-bottom: 5px;
-    color: #8f98a0;
+    margin-bottom: 2px;
+    color: var(--sav-text-muted, #9894a8);
     font-size: 11px;
-}
 
-.achievement-game .game-icon {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    object-fit: contain;
-}
+    .game-icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        object-fit: contain;
+    }
 
-.achievement-game .game-name {
-    overflow: hidden;
-    max-width: 400px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    .game-name {
+        overflow: hidden;
+        max-width: 100%;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
 }
 
 .achievement-name {
-    color: white;
-    font-weight: bold;
-    font-size: 18px;
-    font-family: 'Arial Black', Arial, sans-serif;
-    margin: 0 0 5px 0;
-    word-wrap: break-word;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--sav-text, #f2f1f6);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
 }
 
 .achievement-description {
-    color: whitesmoke;
-    font-size: 13px;
-    font-family: 'Arial Black', Arial, sans-serif;
-    margin: 0 0 5px 0;
-    word-wrap: break-word;
+    margin: 3px 0 0;
+    overflow-wrap: anywhere;
+    color: var(--sav-text-soft, #c9c6d4);
+    font-size: 12px;
+    line-height: 1.35;
 }
 
-.achievement-percent {
-    color: whitesmoke;
-    font-size: 15px;
-    font-family: 'Arial Black', Arial, sans-serif;
-    margin: 0;
+.achievement-unlock-time {
+    margin: 3px 0 0;
+    color: var(--sav-accent-soft, #b39dff);
+    font-size: 12px;
 }
 
-@include media-breakpoint-down(sm) {
+.achievement-rate {
+    flex-shrink: 0;
+    min-width: 84px;
+    text-align: right;
+
+    .achievement-percent {
+        display: block;
+        margin: 0;
+        color: var(--sav-text, #f2f1f6);
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .achievement-percent-caption {
+        display: block;
+        color: var(--sav-text-muted, #9894a8);
+        font-size: 11px;
+    }
+
+    &.is-unknown .achievement-percent {
+        color: var(--sav-text-muted, #9894a8);
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
+@include media-breakpoint-down(md) {
     .achievement-card {
-        width: calc(100% - 12px);
-        margin: 6px;
+        padding: 10px 12px;
+        gap: 10px;
+        min-height: 44px;
     }
 
-    .achievement-content {
-        margin: 8px;
-    }
-
-    .achievement-icon-container {
-        width: 48px;
-        height: 48px;
-        margin: 0 8px 0 0;
-    }
-
-    .achievement-details {
-        margin: 4px;
-        max-width: none;
+    .achievement-icon-container,
+    .achievement-icon {
+        width: 44px;
+        height: 44px;
     }
 
     .achievement-name {
-        font-size: 16px;
+        font-size: 15px;
     }
 
     .achievement-description {
-        font-size: 12px;
-    }
-
-    .achievement-percent {
         font-size: 13px;
     }
 }

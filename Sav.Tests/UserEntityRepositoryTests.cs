@@ -1,7 +1,8 @@
-using AutoMapper;
+﻿using AutoMapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Sav.Common.Mapping;
+using Sav.Common.Models;
 using Sav.Common.Models.SteamApi;
 using Sav.Common.Repositories;
 using Sav.Common.Services;
@@ -141,6 +142,81 @@ public class UserEntityRepositoryTests : IDisposable
         // -1 (unknown) currently included; pinned.
         Assert.Equal(-1f, gameA.LowestAchievementPercentage);
         Assert.Equal((50f + 30f + 0f - 1f) / 4f, gameA.AverageAchievementsPercentage);
+    }
+
+    [Fact]
+    public async Task AchievementsPage_LockedAllGames_SearchSortAndCounts()
+    {
+        var page = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { LockedOnly = true, Sort = AchievementSort.GlobalRateDesc, Page = 1, Count = 50 });
+
+        Assert.Equal(new[] { "a2", "a3", "a4" }, page.Items.Select(a => a.Apiname).ToArray());
+        Assert.Equal(3, page.TotalCount);
+        Assert.Equal(3, page.EarnedCount);
+        Assert.Equal(6, page.TotalAchievements);
+
+        var searched = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { LockedOnly = true, Sort = AchievementSort.GlobalRateDesc, Search = "description a2", Page = 1, Count = 50 });
+
+        Assert.Equal(new[] { "a2" }, searched.Items.Select(a => a.Apiname).ToArray());
+        Assert.Equal(1, searched.TotalCount);
+        Assert.Equal(6, searched.TotalAchievements);
+    }
+
+    [Fact]
+    public async Task AchievementsPage_RarestAsc_UnknownRateLast()
+    {
+        var page = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { LockedOnly = true, Sort = AchievementSort.GlobalRateAsc, Page = 1, Count = 50 });
+
+        Assert.Equal(new[] { "a3", "a2", "a4" }, page.Items.Select(a => a.Apiname).ToArray());
+        Assert.Equal(-1f, page.Items.Last().Percent);
+    }
+
+    [Fact]
+    public async Task AchievementsPage_UnlockedNewestFirst_AndPerGameCounts()
+    {
+        var unlocked = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { LockedOnly = false, Sort = AchievementSort.NewestFirst, Page = 1, Count = 50 });
+
+        Assert.Equal(new[] { "c2", "c1", "a1" }, unlocked.Items.Select(a => a.Apiname).ToArray());
+
+        var game = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { AppId = ShareGame, LockedOnly = true, Sort = AchievementSort.GlobalRateDesc, Page = 1, Count = 50 });
+
+        Assert.Equal(new[] { "a2", "a3", "a4" }, game.Items.Select(a => a.Apiname).ToArray());
+        Assert.Equal(1, game.EarnedCount);
+        Assert.Equal(4, game.TotalAchievements);
+        Assert.Equal(3, game.TotalCount);
+    }
+
+    [Fact]
+    public async Task AchievementsPage_PagingIsStable()
+    {
+        var first = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { LockedOnly = true, Sort = AchievementSort.GlobalRateDesc, Page = 1, Count = 2 });
+        var second = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { LockedOnly = true, Sort = AchievementSort.GlobalRateDesc, Page = 2, Count = 2 });
+
+        Assert.Equal(new[] { "a2", "a3" }, first.Items.Select(a => a.Apiname).ToArray());
+        Assert.Equal(new[] { "a4" }, second.Items.Select(a => a.Apiname).ToArray());
+        Assert.Equal(3, second.TotalCount);
+    }
+
+    [Fact]
+    public void AchievementGames_IncludesCompletedWithCounts()
+    {
+        var games = _repository.GetUserAchievementGames(UserA).ToList();
+
+        Assert.Equal(2, games.Count);
+        var shared = Assert.Single(games, g => g.AppID == ShareGame);
+        Assert.Equal(1, shared.EarnedCount);
+        Assert.Equal(4, shared.TotalCount);
+        Assert.False(shared.IsCompleted);
+
+        var done = Assert.Single(games, g => g.AppID == CompletedGame);
+        Assert.True(done.IsCompleted);
+        Assert.Equal(2, done.EarnedCount);
     }
 
     [Fact]
