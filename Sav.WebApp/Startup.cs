@@ -87,7 +87,8 @@ namespace Sav.WebApp
         private void ConfigureServices(IServiceCollection services, AppMode mode)
         {
             services.AddSavCoreServices();
-            services.AddSteamService(mode);
+            // Keep the Electron override and the selected service lifetimes consistent for this host.
+            services.AddSingleton(typeof(AppMode), mode);
 
             if (mode == AppMode.Desktop)
             {

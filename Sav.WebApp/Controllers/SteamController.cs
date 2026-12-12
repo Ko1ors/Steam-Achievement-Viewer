@@ -16,18 +16,18 @@ namespace Sav.WebApp.Controllers
         private readonly IGameAchievementsService _gameAchievementsService;
         private readonly IAchievementsSyncTrackerService _syncTracker;
         private readonly IUserEntityRepository _userRepository;
-        private readonly IConfiguration _configuration;
+        private readonly AppMode _mode;
 
         public SteamController(ISteamService steamService, IQueueService<UserGameEntity> queueService,
             IGameAchievementsService gameAchievementsService, IAchievementsSyncTrackerService syncTracker,
-            IUserEntityRepository userRepository, IConfiguration configuration)
+            IUserEntityRepository userRepository, AppMode mode)
         {
             _steamService = steamService;
             _queueService = queueService;
             _gameAchievementsService = gameAchievementsService;
             _syncTracker = syncTracker;
             _userRepository = userRepository;
-            _configuration = configuration;
+            _mode = mode;
         }
 
         [HttpGet("isLogged")]
@@ -59,7 +59,7 @@ namespace Sav.WebApp.Controllers
 
             return new CurrentUserDto
             {
-                AppMode = _configuration.GetValue<AppMode>("AppMode", AppMode.Desktop).ToString(),
+                AppMode = _mode.ToString(),
                 IsLoggedIn = !string.IsNullOrWhiteSpace(steamId),
                 SteamId = steamId,
                 Profile = BuildProfile(steamId),

@@ -17,16 +17,26 @@ namespace Sav.Common.Services
             _queueService = queueService;
         }
 
-        public AchievementsSyncProgress GetProgress(string? steamId = null)
+        public AchievementsSyncProgress GetProgress(string? steamId)
+        {
+            if (string.IsNullOrWhiteSpace(steamId))
+                return new AchievementsSyncProgress();
+
+            lock (_lock)
+            {
+                var queued = CountQueuedForUser(steamId);
+                // A new batch may be waiting behind another user before any worker picks it up.
+                if (!_states.TryGetValue(steamId, out var state) || (!state.IsRunning && queued > 0))
+                    state = new TrackerState { SteamId = steamId, TotalGames = queued };
+
+                return ToProgress(state, queued);
+            }
+        }
+
+        public AchievementsSyncProgress GetProgress()
         {
             lock (_lock)
             {
-                if (!string.IsNullOrWhiteSpace(steamId) && _states.TryGetValue(steamId, out var state))
-                    return ToProgress(state, CountQueuedForUser(steamId));
-
-                if (!string.IsNullOrWhiteSpace(steamId))
-                    return new AchievementsSyncProgress { QueueSize = CountQueuedForUser(steamId) };
-
                 var total = new TrackerState();
                 foreach (var pair in _states)
                     Merge(total, pair.Value);

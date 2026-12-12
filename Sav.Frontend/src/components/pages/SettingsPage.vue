@@ -133,7 +133,7 @@ import Dropdown from 'primevue/dropdown';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
-import { getGameSyncStatusAsync, getSettingsAsync, setStoredSteamId, updateSettingsAsync } from '@/api/api';
+import { getGameSyncStatusAsync, getSettingsAsync, updateSettingsAsync } from '@/api/api';
 import type { GameSyncStatusPage } from '@/models/API/GameSyncStatus';
 import type { UserSettings } from '@/models/API/UserSettings';
 import { PageTypes } from '@/helpers/routing';
@@ -270,17 +270,26 @@ const loadSyncStatusAsync = async (page = syncPage.value) => {
         return;
 
     syncLoading.value = true;
+    const requestedId = currentUser.steamId;
     try {
         const response = await getGameSyncStatusAsync(page, SYNC_PAGE_SIZE, syncSearch.value.trim(), syncFilter.value === 'All' ? undefined : syncFilter.value);
-        if (!response.success || !response.data)
+        if (requestedId !== currentUser.steamId || !response.success || !response.data)
             return;
 
         syncResult.value = response.data;
         syncPage.value = response.data.page;
     } finally {
         syncLoading.value = false;
+        if (requestedId !== currentUser.steamId)
+            void loadSyncStatusAsync(1);
     }
 };
+
+watch(() => currentUser.steamId, () => {
+    syncResult.value = null;
+    syncPage.value = 1;
+    void loadSyncStatusAsync(1);
+});
 
 watch([syncSearch, syncFilter], () => {
     window.clearTimeout(syncSearchHandle);
@@ -293,6 +302,9 @@ const describeFailure = (failure: SteamSyncFailure) => {
 
     if (failure.stage === 'games' && failure.result)
         return `Steam ID saved. ${GAMES_ERRORS[failure.result]}`;
+
+    if (failure.stage === 'games')
+        return 'Steam ID saved, but the game list could not be loaded. Check your connection and try again.';
 
     if (failure.stage === 'sync')
         return 'Steam ID saved, but the achievement sync could not be started. Please try again.';
@@ -344,10 +356,7 @@ const saveAsync = async () => {
         const failure = await syncSteamIdAsync(
             response.data.steamId,
             stage => setStatus(SYNC_MESSAGES[stage]),
-            validatedId => {
-                setStoredSteamId(validatedId);
-                currentUser.steamId = validatedId;
-            });
+            currentUser.selectValidatedProfile);
         await currentUser.loadAsync(true);
         if (failure) {
             setStatus(describeFailure(failure), true);

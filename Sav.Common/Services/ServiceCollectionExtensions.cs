@@ -13,6 +13,8 @@ namespace Sav.Common.Services
             services.AddScoped(typeof(IServiceFactory<>), typeof(ServiceFactory<>));
             services.AddTransient<IClientService<XmlDocument>, XmlClientService>();
             services.AddSingleton<ISteamApiClientService, SteamApiClientService>();
+            // SteamService owns repositories with DbContexts that must not be shared across requests.
+            services.AddScoped<ISteamService, SteamService>();
             services.AddSingleton<IGameCoverService, GameCoverService>();
             services.AddTransient<IGameAchievementsService, GameAchievementsService>();
             services.AddSingleton(typeof(IQueueService<>), typeof(QueueService<>));
@@ -34,15 +36,6 @@ namespace Sav.Common.Services
             services.AddSingleton<ISettingsService>(_ =>
                 new JsonSettingsService(settingsFilePath ?? JsonSettingsService.GetDefaultPath()));
             services.AddSingleton<ICurrentUserService, DesktopCurrentUserService>();
-            return services;
-        }
-
-        public static IServiceCollection AddSteamService(this IServiceCollection services, AppMode mode)
-        {
-            // Scoped in both modes: SteamService owns repositories with long-lived DbContexts,
-            // so a singleton instance would be shared across concurrent request threads.
-            services.AddScoped<ISteamService, SteamService>();
-
             return services;
         }
     }

@@ -12,30 +12,12 @@ import { UserProfile } from "@/models/API/UserProfile";
 import { UserSettings } from "@/models/API/UserSettings";
 import type { AchievementGameOption, AchievementsPage, AchievementsQueryParams } from "@/models/API/AchievementsPage";
 import { notifyError } from "@/helpers/notifications";
+import { useSteamIdentityStore } from "@/stores/steamIdentity";
 
 // VITE_SERVICE_API_URL only applies to the Vite dev server. Packaged builds are always served by
 // the API host itself, so baking a dev URL into a production bundle would point at localhost.
 export const baseUrl = (import.meta.env.DEV && import.meta.env.VITE_SERVICE_API_URL) || window.location.origin;
 export const apiUrl = baseUrl + "/api";
-
-export const STEAM_ID_STORAGE_KEY = 'steamId';
-
-export const getStoredSteamId = function() : string | null {
-    try {
-        return localStorage.getItem(STEAM_ID_STORAGE_KEY);
-    } catch {
-        return null;
-    }
-}
-
-export const setStoredSteamId = function(steamId: string | null) : void {
-    try {
-        if (steamId) localStorage.setItem(STEAM_ID_STORAGE_KEY, steamId);
-        else localStorage.removeItem(STEAM_ID_STORAGE_KEY);
-    } catch {
-        // Storage may be unavailable in restricted contexts; the request still works without a header.
-    }
-}
 
 export interface Response<T> {
     success: boolean;
@@ -181,7 +163,7 @@ const getResponseContentAsync = async function(response: globalThis.Response) {
 }
 
 const withSteamIdHeader = function(init: RequestInit) : RequestInit {
-    const steamId = getStoredSteamId();
+    const steamId = useSteamIdentityStore().steamId;
     if (!steamId) return init;
 
     const headers = new Headers(init.headers);
@@ -227,71 +209,38 @@ export const getAsync = async function <T>(url: string, options?: RequestOptions
     }
 }
 
-export const postAsync = async function <T>(url: string, body: any, options?: RequestOptions) {
+async function sendJsonAsync<T>(method: 'POST' | 'PUT' | 'DELETE', url: string, body: unknown, options?: RequestOptions): Promise<Response<T>> {
     const { silent, ...init } = options ?? {};
-    const response = await fetch(url, withSteamIdHeader({
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(body),
-        credentials: "include",
-        ...init
-    }));
-    if (!response.ok) {
+    try {
+        const response = await fetch(url, withSteamIdHeader({
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            credentials: "include",
+            ...init
+        }));
+        if (response.ok)
+            return { success: true, message: "", data: await getResponseContentAsync(response) };
+
         const message = await response.text();
-        const errorResponse: Response<T> = { success: false, message, data: null, status: response.status };
-        if (!silent) {
-            console.error(errorResponse);
-            notifyError("Could not save changes", message.slice(0, 300) || undefined);
-        }
-        return errorResponse;
+        if (!silent)
+            notifyError(method === 'DELETE' ? "Could not delete" : "Could not save changes", message.slice(0, 300) || undefined);
+
+        return { success: false, message, data: null, status: response.status };
+    } catch (error) {
+        const message = "Could not reach the server. Please try again.";
+        if (!silent)
+            notifyError(message, error instanceof Error ? error.message : String(error));
+
+        return { success: false, message, data: null };
     }
-    return { success: true, message: "", data: await getResponseContentAsync(response) };
 }
 
-export const putAsync = async function <T>(url: string, body: any, options?: RequestOptions) {
-    const { silent, ...init } = options ?? {};
-    const response = await fetch(url, withSteamIdHeader({
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(body),
-        credentials: "include",
-        ...init
-    }));
-    if (!response.ok) {
-        const message = await response.text();
-        const errorResponse: Response<T> = { success: false, message, data: null, status: response.status };
-        if (!silent) {
-            console.error(errorResponse);
-            notifyError("Could not save changes", message.slice(0, 300) || undefined);
-        }
-        return errorResponse;
-    }
-    return { success: true, message: "", data: await getResponseContentAsync(response) };
-}
+export const postAsync = <T>(url: string, body: unknown, options?: RequestOptions) =>
+    sendJsonAsync<T>('POST', url, body, options);
 
-export const deleteAsync = async function <T>(url: string, body: any, options?: RequestOptions) {
-    const { silent, ...init } = options ?? {};
-    const response = await fetch(url, withSteamIdHeader({
-        method: "DELETE",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(body),
-        credentials: "include",
-        ...init
-    }));
-    if (!response.ok) {
-        const message = await response.text();
-        const errorResponse: Response<T> = { success: false, message, data: null, status: response.status };
-        if (!silent) {
-            console.error(errorResponse);
-            notifyError("Could not delete", message.slice(0, 300) || undefined);
-        }
-        return errorResponse;
-    }
-    return { success: true, message: "", data: await getResponseContentAsync(response) };
-}
+export const putAsync = <T>(url: string, body: unknown, options?: RequestOptions) =>
+    sendJsonAsync<T>('PUT', url, body, options);
+
+export const deleteAsync = <T>(url: string, body: unknown, options?: RequestOptions) =>
+    sendJsonAsync<T>('DELETE', url, body, options);
