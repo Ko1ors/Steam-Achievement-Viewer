@@ -11,7 +11,7 @@
                 <span class="pi pi-search toolbar-search-icon" aria-hidden="true"></span>
                 <input
                     :value="search"
-                    type="search"
+                    type="text"
                     class="toolbar-search-input"
                     :placeholder="searchPlaceholder"
                     aria-label="Search achievements"

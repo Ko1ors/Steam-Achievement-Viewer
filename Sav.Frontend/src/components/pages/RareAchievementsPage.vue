@@ -15,6 +15,13 @@
                     :achievement="achievement" show-game />
             </div>
 
+            <div v-else-if="loadError && !loading" class="list-state empty-state" role="alert">
+                <i class="pi pi-exclamation-triangle empty-icon" aria-hidden="true"></i>
+                <p class="empty-title">Could not load achievements.</p>
+                <p class="empty-detail">Check your connection and try again.</p>
+                <Button label="Try again" class="retry-button" :loading="loading" @click="retryLoad" />
+            </div>
+
             <div v-else-if="!loading" class="list-state empty-state">
                 <i class="pi pi-trophy empty-icon" aria-hidden="true"></i>
                 <p class="empty-title">{{ search ? 'No achievements match your search.' : 'Nothing locked here.' }}</p>
@@ -55,6 +62,7 @@ const totalAchievements = ref(0);
 const loading = ref(false);
 const loadingMore = ref(false);
 const hasLoaded = ref(false);
+const loadError = ref(false);
 
 const scrollContainer = ref<HTMLElement | null>(null);
 
@@ -67,6 +75,8 @@ let requestToken = 0;
 
 const fetchAchievements = async (append: boolean) => {
     const token = ++requestToken;
+    const requestedSteamId = currentUser.steamId;
+    const requestedSearch = search.value;
 
     if (append)
         loadingMore.value = true;
@@ -75,23 +85,30 @@ const fetchAchievements = async (append: boolean) => {
 
     try {
         const response = await getAchievementsAsync({
-            steamId: currentUser.steamId ?? undefined,
+            steamId: requestedSteamId ?? undefined,
             locked: true,
             sort: 'GlobalRateAsc',
-            search: search.value || undefined,
+            search: requestedSearch || undefined,
             page: currentPage.value,
             count: PAGE_SIZE,
             silent: true,
         });
 
-        if (token !== requestToken || !response.success || !response.data)
-            return;
+        if (token !== requestToken || currentUser.steamId !== requestedSteamId)
+            return false;
 
+        if (!response.success || !response.data) {
+            loadError.value = true;
+            return false;
+        }
+
+        loadError.value = false;
         hasLoaded.value = true;
         achievements.value = append ? [...achievements.value, ...(response.data.items ?? [])] : (response.data.items ?? []);
         totalCount.value = response.data.totalCount ?? 0;
         earnedCount.value = response.data.earnedCount ?? 0;
         totalAchievements.value = response.data.totalAchievements ?? 0;
+        return true;
     } finally {
         if (token === requestToken) {
             loading.value = false;
@@ -104,13 +121,35 @@ const loadMoreAchievements = async () => {
     if (loading.value || loadingMore.value || !isMoreAvailable.value)
         return;
     currentPage.value++;
-    await fetchAchievements(true);
+    const loaded = await fetchAchievements(true);
+
+    if (!loaded)
+        currentPage.value--;
+};
+
+const retryLoad = async () => {
+    if (loading.value || loadingMore.value)
+        return;
+
+    const append = !!achievements.value.length && isMoreAvailable.value;
+    if (append)
+        currentPage.value++;
+
+    const loaded = await fetchAchievements(append);
+
+    if (!loaded && append)
+        currentPage.value--;
 };
 
 const reloadForCurrentUserAsync = async () => {
+    ++requestToken;
     achievements.value = [];
     currentPage.value = 1;
+    totalCount.value = 0;
+    earnedCount.value = 0;
+    totalAchievements.value = 0;
     hasLoaded.value = false;
+    loadError.value = false;
     if (scrollContainer.value)
         scrollContainer.value.scrollTop = 0;
     await fetchAchievements(false);
@@ -167,6 +206,8 @@ watch(searchInput, value => {
         search.value = value.trim();
         currentPage.value = 1;
         achievements.value = [];
+        totalCount.value = 0;
+        loadError.value = false;
         fetchAchievements(false);
     }, SEARCH_DEBOUNCE_MS);
 });
@@ -241,6 +282,10 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 
 .list-loading {
     padding: 16px;
+}
+
+.retry-button {
+    margin-top: 16px;
 }
 
 .load-more-container {
