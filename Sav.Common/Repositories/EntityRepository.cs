@@ -17,6 +17,11 @@ namespace Sav.Common.Repositories
             _context = new SteamContext();
         }
 
+        public EntityRepository(SteamContext context)
+        {
+            _context = context;
+        }
+
         public async Task<TEntity?> GetByKeysAsync(params object[] keys)
         {
             Log.Logger.Information("Getting entity {Entity} by keys {Keys}", typeof(TEntity).Name, keys);   
