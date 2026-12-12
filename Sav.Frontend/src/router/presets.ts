@@ -1,5 +1,5 @@
 export type AchievementsPreset = 'closest' | 'all-closest' | 'rarest' | 'recently-unlocked';
-export type GamesPreset = 'completed' | 'easiest';
+export type GamesPreset = 'perfect' | 'easiest';
 
 export const ACHIEVEMENTS_PRESETS: { value: AchievementsPreset; label: string }[] = [
     { value: 'closest', label: 'Closest' },
@@ -9,7 +9,7 @@ export const ACHIEVEMENTS_PRESETS: { value: AchievementsPreset; label: string }[
 ];
 
 export const GAMES_PRESETS: { value: GamesPreset; label: string }[] = [
-    { value: 'completed', label: 'Completed' },
+    { value: 'perfect', label: 'Perfect' },
     { value: 'easiest', label: 'Easiest' },
 ];
 
@@ -19,7 +19,7 @@ export function parseAchievementsPreset(value: unknown): AchievementsPreset {
 }
 
 export function parseGamesPreset(value: unknown): GamesPreset {
-    return value === 'easiest' ? 'easiest' : 'completed';
+    return value === 'easiest' ? 'easiest' : 'perfect';
 }
 
 export function firstStringQuery(source: Record<string, unknown>): Record<string, string> {
