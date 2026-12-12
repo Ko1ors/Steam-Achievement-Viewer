@@ -133,7 +133,7 @@ import Dropdown from 'primevue/dropdown';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
-import { getGameSyncStatusAsync, getSettingsAsync, updateSettingsAsync } from '@/api/api';
+import { getGameSyncStatusAsync, getSettingsAsync, setStoredSteamId, updateSettingsAsync } from '@/api/api';
 import type { GameSyncStatusPage } from '@/models/API/GameSyncStatus';
 import type { UserSettings } from '@/models/API/UserSettings';
 import { PageTypes } from '@/helpers/routing';
@@ -312,6 +312,10 @@ const saveAsync = async () => {
 
     const previousSteamId = saved.value?.steamId ?? '';
     saving.value = true;
+
+    // Web identity is the header; store it before the PUT so the server resolves this request to the new user.
+    setStoredSteamId(id || null);
+    currentUser.steamId = id || null;
 
     try {
         setStatus('Saving settings...');

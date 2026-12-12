@@ -95,7 +95,7 @@ namespace Sav.Common.Services
             var requeued = false;
             string? syncError = null;
 
-            _syncTracker.OnGameProcessingStarted();
+            _syncTracker.OnGameProcessingStarted(userGame.UserId);
             SaveSyncStatus(userGame, GameSyncStatus.Syncing, null);
             try
             {
@@ -180,15 +180,15 @@ namespace Sav.Common.Services
             finally
             {
                 if (requeued)
-                    _syncTracker.OnGameProcessingFailed();
+                    _syncTracker.OnGameProcessingFailed(userGame.UserId);
                 else
-                    _syncTracker.OnGameProcessed(gameName);
+                    _syncTracker.OnGameProcessed(userGame.UserId, gameName);
 
                 SaveSyncStatus(userGame,
                     syncError is null ? GameSyncStatus.Synced : GameSyncStatus.Failed,
                     syncError is null ? null : Shorten(syncError));
 
-                ReportProgress();
+                ReportProgress(userGame.UserId);
             }
         }
 
@@ -206,9 +206,9 @@ namespace Sav.Common.Services
 
         private static string Shorten(string message) => message.Length <= 500 ? message : message[..500];
 
-        private void ReportProgress()
+        private void ReportProgress(string? steamId)
         {
-            var progress = _syncTracker.GetProgress();
+            var progress = _syncTracker.GetProgress(steamId);
             _steamService.ReportAchievementsProgress(progress.TotalGames, progress.ProcessedGames, progress.LastGameName ?? string.Empty);
         }
 

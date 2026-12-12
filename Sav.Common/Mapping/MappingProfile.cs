@@ -33,6 +33,7 @@ namespace Sav.Common.Mapping
                 .ForMember(dest => dest.Inserted, opt => opt.Ignore())
                 .ForMember(dest => dest.Updated, opt => opt.Ignore())
                 .ForMember(dest => dest.AvatarFrame, opt => opt.Ignore())
+                .ForMember(dest => dest.LastAutoUpdateUtc, opt => opt.Ignore())
                 .ReverseMap();
 
             CreateMap<Game, GameEntity>()

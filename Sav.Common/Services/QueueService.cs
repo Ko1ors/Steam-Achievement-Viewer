@@ -12,6 +12,21 @@ namespace Sav.Common.Services
 
         public int Size => _queue.Count;
 
+        public int CountWhere(Func<T, bool> predicate)
+        {
+            if (predicate is null)
+                return Size;
+
+            var count = 0;
+            foreach (var item in _queue)
+            {
+                if (predicate(item))
+                    count++;
+            }
+
+            return count;
+        }
+
         public QueueService() : this(null)
         {
         }

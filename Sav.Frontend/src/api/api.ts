@@ -18,6 +18,25 @@ import { notifyError } from "@/helpers/notifications";
 export const baseUrl = (import.meta.env.DEV && import.meta.env.VITE_SERVICE_API_URL) || window.location.origin;
 export const apiUrl = baseUrl + "/api";
 
+export const STEAM_ID_STORAGE_KEY = 'steamId';
+
+export const getStoredSteamId = function() : string | null {
+    try {
+        return localStorage.getItem(STEAM_ID_STORAGE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+export const setStoredSteamId = function(steamId: string | null) : void {
+    try {
+        if (steamId) localStorage.setItem(STEAM_ID_STORAGE_KEY, steamId);
+        else localStorage.removeItem(STEAM_ID_STORAGE_KEY);
+    } catch {
+        // Storage may be unavailable in restricted contexts; the request still works without a header.
+    }
+}
+
 export interface Response<T> {
     success: boolean;
     message: string;
@@ -161,14 +180,23 @@ const getResponseContentAsync = async function(response: globalThis.Response) {
     }  
 }
 
+const withSteamIdHeader = function(init: RequestInit) : RequestInit {
+    const steamId = getStoredSteamId();
+    if (!steamId) return init;
+
+    const headers = new Headers(init.headers);
+    headers.set('X-Steam-Id', steamId);
+    return { ...init, headers };
+}
+
 export const getAsync = async function <T>(url: string, options?: RequestOptions, ignoreRedirect: boolean = false) {
     const { silent, ...init } = options ?? {};
     try {
-        const response = await fetch(url, {
+        const response = await fetch(url, withSteamIdHeader({
             credentials: "include",
             redirect: 'manual',
             ...init
-        })
+        }))
         const isRedirect = response.type === "opaqueredirect";
         if (!ignoreRedirect && isRedirect) {
             const redirectUrl = response.url;
@@ -201,7 +229,7 @@ export const getAsync = async function <T>(url: string, options?: RequestOptions
 
 export const postAsync = async function <T>(url: string, body: any, options?: RequestOptions) {
     const { silent, ...init } = options ?? {};
-    const response = await fetch(url, {
+    const response = await fetch(url, withSteamIdHeader({
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -209,7 +237,7 @@ export const postAsync = async function <T>(url: string, body: any, options?: Re
         body: JSON.stringify(body),
         credentials: "include",
         ...init
-    });
+    }));
     if (!response.ok) {
         const message = await response.text();
         const errorResponse: Response<T> = { success: false, message, data: null, status: response.status };
@@ -224,7 +252,7 @@ export const postAsync = async function <T>(url: string, body: any, options?: Re
 
 export const putAsync = async function <T>(url: string, body: any, options?: RequestOptions) {
     const { silent, ...init } = options ?? {};
-    const response = await fetch(url, {
+    const response = await fetch(url, withSteamIdHeader({
         method: "PUT",
         headers: {
             "Content-Type": "application/json"
@@ -232,7 +260,7 @@ export const putAsync = async function <T>(url: string, body: any, options?: Req
         body: JSON.stringify(body),
         credentials: "include",
         ...init
-    });
+    }));
     if (!response.ok) {
         const message = await response.text();
         const errorResponse: Response<T> = { success: false, message, data: null, status: response.status };
@@ -247,7 +275,7 @@ export const putAsync = async function <T>(url: string, body: any, options?: Req
 
 export const deleteAsync = async function <T>(url: string, body: any, options?: RequestOptions) {
     const { silent, ...init } = options ?? {};
-    const response = await fetch(url, {
+    const response = await fetch(url, withSteamIdHeader({
         method: "DELETE",
         headers: {
             "Content-Type": "application/json"
@@ -255,7 +283,7 @@ export const deleteAsync = async function <T>(url: string, body: any, options?: 
         body: JSON.stringify(body),
         credentials: "include",
         ...init
-    });
+    }));
     if (!response.ok) {
         const message = await response.text();
         const errorResponse: Response<T> = { success: false, message, data: null, status: response.status };

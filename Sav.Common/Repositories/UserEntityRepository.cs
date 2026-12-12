@@ -117,6 +117,24 @@ namespace Sav.Common.Repositories
             _context.SaveChanges();
         }
 
+        public IReadOnlyList<UserEntity> GetUsersForAutoUpdate()
+        {
+            return _context.Users
+                .AsNoTracking()
+                .OrderBy(u => u.SteamID64)
+                .ToList();
+        }
+
+        public void SetLastAutoUpdateUtc(string userId, DateTime utc)
+        {
+            var user = _context.Users.FirstOrDefault(u => u.SteamID64 == userId);
+            if (user is null)
+                return;
+
+            user.LastAutoUpdateUtc = utc;
+            _context.SaveChanges();
+        }
+
         public void ResetInterruptedSyncs()
         {
             var interrupted = _context.UserGames.Where(ug => ug.SyncStatus == GameSyncStatus.Syncing).ToList();

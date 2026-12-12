@@ -35,6 +35,8 @@ namespace Sav.Common.Services
 
         public void QueueAchievementsUpdate(bool force = false);
 
+        public void QueueAchievementsUpdate(string steamId, bool force = false);
+
         bool IsLogged();
 
         Task<bool> UpdateProfileAsync(string steamID);

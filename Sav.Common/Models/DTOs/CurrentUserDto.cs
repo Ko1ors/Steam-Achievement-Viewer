@@ -2,6 +2,8 @@ namespace Sav.Common.Models.DTOs
 {
     public class CurrentUserDto
     {
+        public string? AppMode { get; set; }
+
         public bool IsLoggedIn { get; set; }
 
         public string? SteamId { get; set; }

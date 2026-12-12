@@ -37,6 +37,8 @@ namespace Sav.Infrastructure.Entities
 
         public DateTime MemberSince { get; set; }
 
+        public DateTime? LastAutoUpdateUtc { get; set; }
+
         public double HoursPlayed2Wk { get; set; }
 
         public string Headline { get; set; } = null!;

@@ -23,7 +23,7 @@
             </button>
         </div>
         <nav class="nav" aria-label="Main navigation">
-            <template v-for="page in appPages" :key="page.path">
+            <template v-for="page in visiblePages" :key="page.path">
                 <RouterLink
                     :to="page.path"
                     class="nav-item"
@@ -100,6 +100,10 @@ const closeButton = ref<HTMLButtonElement | null>(null);
 
 // v1 kept Login and Settings reachable while no user was loaded; the API key is added in Settings
 const ALWAYS_AVAILABLE: PageTypes[] = [PageTypes.Auth, PageTypes.Settings];
+
+// Web mode has no per-user settings page: identity lives on Login, API key/interval are server-managed.
+const visiblePages = computed(() => appPages.filter(page =>
+    !(currentUser.isWebMode && page.path === PageTypes.Settings)));
 
 const ACHIEVEMENTS_PRESETS: { path: PageTypes; label: string }[] = [
     { path: PageTypes.ClosestAchievements, label: 'Most Common by Game' },

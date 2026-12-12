@@ -33,6 +33,7 @@ import InputText from 'primevue/inputtext';
 import { PageTypes } from '@/helpers/routing';
 import { GAMES_ERRORS, PROFILE_ERRORS, syncSteamIdAsync, type SteamSyncFailure, type SteamSyncStage } from '@/helpers/steamSession';
 import { useCurrentUserStore } from '@/stores/currentUser';
+import { setStoredSteamId } from '@/api/api';
 
 const HELP_URL = 'https://github.com/Ko1ors/Steam-Achievement-Viewer/blob/master/README.md#login';
 const STEAM_ID64_PATTERN = /^7656\d{13}$/;
@@ -87,6 +88,11 @@ const signInAsync = async () => {
     }
 
     busy.value = true;
+
+    // Web identity is the X-Steam-Id header; persist it before any request so the server
+    // resolves this browser to the entered user (and reloads keep the selection).
+    setStoredSteamId(id);
+    currentUser.steamId = id;
 
     try {
         const failure = await syncSteamIdAsync(id, stage => setStatus(STAGE_MESSAGES[stage]));

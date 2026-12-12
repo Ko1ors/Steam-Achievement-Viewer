@@ -2,6 +2,8 @@ namespace Sav.Common.Models
 {
     public class AchievementsSyncProgress
     {
+        public string? SteamId { get; set; }
+
         public bool IsRunning { get; set; }
 
         public int TotalGames { get; set; }

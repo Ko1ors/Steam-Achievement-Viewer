@@ -53,6 +53,9 @@ router.beforeEach(async to => {
         || to.path === PageTypes.Achievements
         || to.path === PageTypes.Games;
 
+    if (currentUser.isWebMode && to.path === PageTypes.Settings)
+        return { path: PageTypes.Auth };
+
     // v1 kept Settings reachable while no user was loaded (the Steam Web API key lives there)
     const isAlwaysAvailable = !isRedirect && (to.path === PageTypes.Auth || to.path === PageTypes.Settings);
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Sav.Common;
 using Sav.Common.Interfaces;
 using Sav.Common.Models;
 using Sav.Common.Models.DTOs;
@@ -15,16 +16,23 @@ namespace Sav.WebApp.Controllers
         private static readonly Regex SteamId64Pattern = new("^7656\\d{13}$", RegexOptions.Compiled);
 
         private readonly ISettingsService _settingsService;
+        private readonly ICurrentUserService _currentUserService;
+        private readonly IConfiguration _configuration;
 
-        public SettingsController(ISettingsService settingsService)
+        public SettingsController(ISettingsService settingsService, ICurrentUserService currentUserService, IConfiguration configuration)
         {
             _settingsService = settingsService;
+            _currentUserService = currentUserService;
+            _configuration = configuration;
         }
 
         [HttpGet]
         public IActionResult GetSettings()
         {
-            return Ok(CreateDto(_settingsService.Get()));
+            if (IsWebMode())
+                return NotFound();
+
+            return Ok(CreateDto(_settingsService.Get(), _currentUserService.SteamId));
         }
 
         [HttpPut]
@@ -33,20 +41,22 @@ namespace Sav.WebApp.Controllers
             if (request is null)
                 return BadRequest("Settings are required.");
 
+            if (IsWebMode())
+                return NotFound();
+
             var steamId = request.SteamId?.Trim();
             if (!string.IsNullOrEmpty(steamId) && !SteamId64Pattern.IsMatch(steamId))
                 return BadRequest(InvalidSteamIdMessage);
 
-            var steamApiKey = request.SteamApiKey?.Trim();
-
             var settings = _settingsService.Get();
+            var steamApiKey = request.SteamApiKey?.Trim();
             settings.SteamID = string.IsNullOrEmpty(steamId) ? null : steamId;
             settings.SteamApiKey = string.IsNullOrEmpty(steamApiKey) ? null : steamApiKey;
             settings.AutoUpdateIntervalMinutes = NormalizeInterval(request.AutoUpdateIntervalMinutes);
 
             _settingsService.Save(settings);
 
-            return Ok(CreateDto(settings));
+            return Ok(CreateDto(settings, _currentUserService.SteamId));
         }
 
         private static int NormalizeInterval(int minutes)
@@ -57,7 +67,9 @@ namespace Sav.WebApp.Controllers
             return Math.Min(minutes, MaxAutoUpdateIntervalMinutes);
         }
 
-        private static SettingsDto CreateDto(UserSettings settings)
+        private bool IsWebMode() => _configuration.GetValue<AppMode>("AppMode", AppMode.Desktop) == AppMode.Web;
+
+        private SettingsDto CreateDto(UserSettings settings, string? requestSteamId)
         {
             return new SettingsDto
             {

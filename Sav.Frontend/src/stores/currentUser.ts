@@ -1,18 +1,20 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { getCurrentUserAsync, getSyncProgressAsync, updateCurrentUserAsync } from '@/api/api';
+import { getCurrentUserAsync, getStoredSteamId, getSyncProgressAsync, setStoredSteamId, updateCurrentUserAsync } from '@/api/api';
 import type { CurrentUser } from '@/models/API/CurrentUser';
 import type { SyncProgress } from '@/models/API/SyncProgress';
 import type { UserProfile } from '@/models/API/UserProfile';
 
 export const useCurrentUserStore = defineStore('currentUser', () => {
-    const steamId = ref<string | null>(null);
+    const appMode = ref<string | null>(null);
+    const steamId = ref<string | null>(getStoredSteamId());
     const profile = ref<UserProfile | null>(null);
     const queueSize = ref<number | null>(null);
     const syncProgress = ref<SyncProgress | null>(null);
     const loading = ref(false);
     const loaded = ref(false);
 
+    const isWebMode = computed(() => appMode.value?.toLowerCase() === 'web');
     const isLoggedIn = computed(() => steamId.value !== null);
     const isSyncing = computed(() => syncProgress.value?.isRunning ?? (queueSize.value ?? 0) > 0);
 
@@ -29,7 +31,18 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
             syncProgressFailures.value = 0;
         }
 
+        appMode.value = currentUser.appMode;
+
+        // In web mode a null SteamId only means no identity header was sent; keep the
+        // locally stored selection instead of wiping it.
+        if (appMode.value?.toLowerCase() === 'web' && !currentUser.steamId) {
+            profile.value = currentUser.profile;
+            queueSize.value = currentUser.queueSize;
+            return;
+        }
+
         steamId.value = currentUser.steamId;
+        setStoredSteamId(currentUser.steamId);
         profile.value = currentUser.profile;
         queueSize.value = currentUser.queueSize;
     };
@@ -96,6 +109,8 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
 
     const setCurrentUserAsync = async (id: string) => {
         ++loadSequence;
+        setStoredSteamId(id);
+        steamId.value = id;
         const response = await updateCurrentUserAsync(id);
 
         if (!response.success || !response.data)
@@ -113,6 +128,8 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
         syncProgress,
         loading,
         loaded,
+        appMode,
+        isWebMode,
         isLoggedIn,
         isSyncing,
         loadAsync,

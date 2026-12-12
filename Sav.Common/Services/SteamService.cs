@@ -312,9 +312,10 @@ namespace Sav.Common.Services
             return GetUser(steamId)?.UserGames?.Select(ug => ug.Game) ?? Enumerable.Empty<GameEntity>();
         }
 
-        public void QueueAchievementsUpdate(bool force = false)
+        public void QueueAchievementsUpdate(bool force = false) => QueueAchievementsUpdate(_currentUserService.SteamId ?? string.Empty, force);
+
+        public void QueueAchievementsUpdate(string steamId, bool force = false)
         {
-            var steamId = _currentUserService.SteamId;
             Log.Logger.Information("Queueing achievements update for SteamID: {SteamID}, forced: {Forced}", steamId, force);
             if (string.IsNullOrEmpty(steamId))
             {
