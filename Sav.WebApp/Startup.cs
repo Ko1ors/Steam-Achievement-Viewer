@@ -11,7 +11,6 @@ using Sav.Common.Services;
 using Sav.Infrastructure;
 using Sav.WebApp.Services;
 using Serilog;
-using System.Reflection;
 
 namespace Sav.WebApp
 {
@@ -48,6 +47,7 @@ namespace Sav.WebApp
                 scope.ServiceProvider.GetRequiredService<SteamContext>().Database.Migrate();
 
             Log.Information("App mode: {AppMode}", mode);
+            Log.Information("Build: {Version} (commit {Commit})", BuildInfo.Display, BuildInfo.Commit);
             if (mode == AppMode.Desktop)
             {
                 using var scope = app.Services.CreateScope();
@@ -66,16 +66,30 @@ namespace Sav.WebApp
                 {
                     ForwardedHeaders = ForwardedHeaders.XForwardedProto
                 });
-                app.MapGet("/api/health", async (SteamContext context, ISettingsService settings) =>
+                app.MapGet("/api/health", async (SteamContext context, ISettingsService settings, IVersionService version) =>
                 {
                     if (string.IsNullOrWhiteSpace(settings.Get().SteamApiKey) ||
                         !await context.Database.CanConnectAsync())
                         return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
 
-                    var version = typeof(Startup).Assembly
-                        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-                    return Results.Ok(new { status = "ready", version });
+                    return Results.Ok(new
+                    {
+                        status = "ready",
+                        version = version.Version,
+                        commit = version.Commit,
+                        display = version.Display
+                    });
                 });
+                // Unauthenticated on purpose: identifies exactly what is deployed.
+                app.MapGet("/api/version", (IVersionService version) =>
+                    Results.Ok(new
+                    {
+                        version = version.Version,
+                        commit = version.Commit,
+                        shortCommit = version.ShortCommit,
+                        display = version.Display,
+                        commitUrl = version.CommitUrl
+                    }));
             }
 
             app.UseHttpsRedirection();
@@ -109,6 +123,7 @@ namespace Sav.WebApp
         private void ConfigureServices(IServiceCollection services, AppMode mode, string? databaseDirectory)
         {
             services.AddSavCoreServices();
+            services.AddSingleton<IVersionService, VersionService>();
             services.AddControllers();
             // Keep the Electron override and the selected service lifetimes consistent for this host.
             services.AddSingleton(typeof(AppMode), mode);
