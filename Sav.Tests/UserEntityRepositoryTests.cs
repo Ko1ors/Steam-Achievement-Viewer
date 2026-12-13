@@ -157,6 +157,36 @@ public class UserEntityRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void KnownSteamIds_AndGamesAwaitingSync_RebuildQueueInputsAfterRestart()
+    {
+        _repository.SetGameSyncStatus(UserA, ShareGame, GameSyncStatus.Syncing, null);
+        _repository.SetGameSyncStatus(UserA, "30", GameSyncStatus.NotSynced, null);
+        _repository.SetGameSyncStatus(UserB, ShareGame, GameSyncStatus.Failed, "Unavailable");
+
+        Assert.Equal(new[] { UserA, UserB }, _repository.GetKnownSteamIds().OrderBy(id => id));
+        Assert.Equal(new[] { "30" }, _repository.GetGamesAwaitingSync(UserA).Select(g => g.AppID));
+        Assert.Equal((0, 1), _repository.GetGamesAwaitingSyncCounts(UserA));
+
+        _repository.ResetInterruptedSyncs();
+        _repository.Refresh();
+
+        Assert.Equal(new[] { "30", ShareGame }, _repository.GetGamesAwaitingSync(UserA).Select(g => g.AppID));
+        Assert.Equal((1, 1), _repository.GetGamesAwaitingSyncCounts(UserA));
+        Assert.Equal((1, 0), _repository.GetGamesAwaitingSyncCounts(UserB));
+
+        _context.UserGames.Single(g => g.UserId == UserA && g.AppID == "30").StatsLink = null;
+        _context.SaveChanges();
+
+        Assert.Equal(ShareGame, Assert.Single(_repository.GetGamesAwaitingSync(UserA)).AppID);
+        Assert.Equal((1, 0), _repository.GetGamesAwaitingSyncCounts(UserA));
+
+        _repository.SetGameSyncStatus(UserA, ShareGame, GameSyncStatus.Synced, null);
+
+        Assert.Empty(_repository.GetGamesAwaitingSync(UserA));
+        Assert.Equal((1, 0), _repository.GetGamesAwaitingSyncCounts(UserB));
+    }
+
+    [Fact]
     public async Task UnknownRate_KeepsSentinel_WhileRealZeroRemainsZero()
     {
         var composites = _repository.GetUserAchievementComposites(UserA).ToList();
