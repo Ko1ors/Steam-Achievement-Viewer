@@ -201,11 +201,12 @@ namespace Sav.Common.Repositories
             return GetUserAchievementCompositesQueryable(userId).AsEnumerable();
         }
 
-        private IQueryable<AchievementComposite> GetUserAchievementCompositesQueryable(string userId)
+        private IQueryable<AchievementComposite> GetUserAchievementCompositesQueryable(string userId, bool incompleteGamesOnly = false)
         {
             Log.Logger.Information("Getting achievement composites for user {UserId}", userId);
             var userAchievements = _context.UserAchievements.Where(ua => ua.UserId == userId);
-            var entityCompositesQuery = from query in GetUserGamesQueryable(userId, true)
+            var games = incompleteGamesOnly ? GetUserIncompleteGamesQueryable(userId) : GetUserGamesQueryable(userId, true);
+            var entityCompositesQuery = from query in games
                                         from a in query.Achievements
                                         join ua in userAchievements
                                         on new { a.AppID, a.Apiname } equals new { ua.AppID, ua.Apiname } into uaj
@@ -223,13 +224,13 @@ namespace Sav.Common.Repositories
         public IEnumerable<AchievementComposite> GetUserClosestAchievements(string userId, int take, int skip)
         {
             Log.Logger.Information("Getting most common locked achievements for user {UserId}, {Take}, {Skip}", userId, take, skip);
-            return GetUserAchievementCompositesQueryable(userId).OrderByDescending(e => e.Percent).Where(e => !e.Unlocked).Skip(skip).Take(take).ToList();
+            return GetUserAchievementCompositesQueryable(userId, incompleteGamesOnly: true).OrderByDescending(e => e.Percent).Where(e => !e.Unlocked).Skip(skip).Take(take).ToList();
         }
 
         public IEnumerable<AchievementComposite> GetUserGameClosestAchievements(string userId, string appId)
         {
             Log.Logger.Information("Getting most common locked achievements for user {UserId}, {AppId}", userId, appId);
-            return GetUserAchievementCompositesQueryable(userId).Where(ac => ac.AppID == appId && !ac.Unlocked).OrderByDescending(e => e.Percent).ToList();
+            return GetUserAchievementCompositesQueryable(userId, incompleteGamesOnly: true).Where(ac => ac.AppID == appId && !ac.Unlocked).OrderByDescending(e => e.Percent).ToList();
         }
 
         public int GetUserCompletedAchievementsCount(string userId)
@@ -322,10 +323,18 @@ namespace Sav.Common.Repositories
             var count = Math.Clamp(query.Count, 1, 200);
             var composites = GetUserAchievementCompositesQueryable(userId);
 
-            if (!string.IsNullOrWhiteSpace(query.AppId))
-                composites = composites.Where(a => a.AppID == query.AppId);
+            // Counts below stay based on composites; exclusion only narrows the listed items.
+            var itemsQuery = query.ExcludeCompletedGames
+                ? GetUserAchievementCompositesQueryable(userId, incompleteGamesOnly: true)
+                : composites;
 
-            var afterStatus = query.LockedOnly ? composites.Where(a => !a.Unlocked) : composites.Where(a => a.Unlocked);
+            if (!string.IsNullOrWhiteSpace(query.AppId))
+            {
+                composites = composites.Where(a => a.AppID == query.AppId);
+                itemsQuery = itemsQuery.Where(a => a.AppID == query.AppId);
+            }
+
+            var afterStatus = query.LockedOnly ? itemsQuery.Where(a => !a.Unlocked) : itemsQuery.Where(a => a.Unlocked);
 
             var filtered = afterStatus;
             if (!string.IsNullOrWhiteSpace(query.Search))

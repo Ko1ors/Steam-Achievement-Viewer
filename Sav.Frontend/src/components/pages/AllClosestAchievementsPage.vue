@@ -88,6 +88,7 @@ const fetchAchievements = async (append: boolean) => {
         const response = await getAchievementsAsync({
             steamId: requestedSteamId ?? undefined,
             locked: true,
+            excludeCompleted: true,
             sort: 'GlobalRateDesc',
             search: requestedSearch || undefined,
             page: requestedPage,

@@ -15,6 +15,8 @@ namespace Sav.Common.Models
 
         public bool LockedOnly { get; set; } = true;
 
+        public bool ExcludeCompletedGames { get; set; }
+
         public string? Search { get; set; }
 
         public AchievementSort Sort { get; set; } = AchievementSort.GlobalRateDesc;

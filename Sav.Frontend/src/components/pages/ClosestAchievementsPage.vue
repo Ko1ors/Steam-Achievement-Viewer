@@ -161,15 +161,17 @@ const fetchGames = async () => {
             return false;
         }
 
-        games.value = response.data.map(game => ({
-            appID: game.appID,
-            name: game.name,
-            gameIcon: game.gameIcon,
-            logo: game.logo,
-            gameLogoSmall: game.gameLogoSmall,
-            earnedCount: game.earnedCount,
-            totalCount: game.totalCount,
-        }));
+        games.value = response.data
+            .filter(game => !game.isCompleted)
+            .map(game => ({
+                appID: game.appID,
+                name: game.name,
+                gameIcon: game.gameIcon,
+                logo: game.logo,
+                gameLogoSmall: game.gameLogoSmall,
+                earnedCount: game.earnedCount,
+                totalCount: game.totalCount,
+            }));
         return true;
     } finally {
         if (token === gamesRequestToken)
@@ -202,6 +204,7 @@ const loadAchievements = async (append: boolean = false) => {
             steamId: requestedSteamId ?? undefined,
             appId: requestedAppId,
             locked: true,
+            excludeCompleted: true,
             sort: 'GlobalRateDesc',
             search: requestedSearch || undefined,
             page: currentPage.value,
