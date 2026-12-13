@@ -33,6 +33,7 @@ namespace Sav.WebApp.Controllers
 
         [HttpGet()]
         public async Task<IActionResult> GetAchievements([FromQuery] string? steamId, [FromQuery] string? appId, [FromQuery] bool locked = true,
+            [FromQuery] bool excludeCompleted = false,
             [FromQuery] string? search = null, [FromQuery] AchievementSort sort = AchievementSort.GlobalRateDesc,
             [FromQuery] int page = 1, [FromQuery] int count = 50)
         {
@@ -40,6 +41,7 @@ namespace Sav.WebApp.Controllers
             {
                 AppId = string.IsNullOrWhiteSpace(appId) ? null : appId,
                 LockedOnly = locked,
+                ExcludeCompletedGames = excludeCompleted,
                 Search = search,
                 Sort = sort,
                 Page = page,

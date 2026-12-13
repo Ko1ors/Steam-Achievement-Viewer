@@ -26,6 +26,7 @@ export interface AchievementsQueryParams {
     steamId?: string;
     appId?: string;
     locked?: boolean;
+    excludeCompleted?: boolean;
     search?: string;
     sort?: AchievementSortKey;
     page?: number;

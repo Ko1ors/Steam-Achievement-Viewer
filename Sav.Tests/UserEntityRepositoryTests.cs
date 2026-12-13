@@ -88,6 +88,26 @@ public class UserEntityRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task MostCommon_CompletedGame_NeverAppears()
+    {
+        Assert.Empty(_repository.GetUserGameClosestAchievements(UserA, CompletedGame));
+        Assert.DoesNotContain(_repository.GetUserClosestAchievements(UserA, 50, 0), a => a.AppID == CompletedGame);
+
+        var page = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { LockedOnly = true, ExcludeCompletedGames = true, Sort = AchievementSort.GlobalRateDesc, Page = 1, Count = 50 });
+        Assert.Equal(new[] { "a2", "a3", "a4" }, page.Items.Select(a => a.Apiname).ToArray());
+        Assert.DoesNotContain(page.Items, a => a.AppID == CompletedGame);
+        Assert.Equal(6, page.TotalAchievements);
+        Assert.Equal(3, page.EarnedCount);
+
+        var scoped = await _repository.GetUserAchievementsPageAsync(UserA,
+            new AchievementsQuery { AppId = CompletedGame, LockedOnly = true, ExcludeCompletedGames = true, Sort = AchievementSort.GlobalRateDesc, Page = 1, Count = 50 });
+        Assert.Empty(scoped.Items);
+        Assert.Equal(0, scoped.TotalCount);
+        Assert.Equal(2, scoped.TotalAchievements);
+    }
+
+    [Fact]
     public void Rarest_IncludesLocked_OrderedLowestFirst_ExcludesUnknownRate()
     {
         var forA = _repository.GetUserRarestAchievements(UserA, 1, 50).Select(a => a.Apiname).ToList();

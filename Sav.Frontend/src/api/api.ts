@@ -78,9 +78,9 @@ export const getLatestAchievementsAsync = async function(steamId?: string, page:
     return response;
 }
 export const getAchievementsAsync = async function(params: AchievementsQueryParams = {}) : Promise<Response<AchievementsPage>> {
-    const { steamId, appId, locked = true, search, sort, page = 1, count = 50, silent = false } = params;
+    const { steamId, appId, locked = true, excludeCompleted = false, search, sort, page = 1, count = 50, silent = false } = params;
     const response = await getAsync<AchievementsPage>(
-        apiUrl + "/achievements/GetAchievements" + toQueryString({ steamId, appId, locked, search, sort, page, count }),
+        apiUrl + "/achievements/GetAchievements" + toQueryString({ steamId, appId, locked, excludeCompleted: excludeCompleted || undefined, search, sort, page, count }),
         { silent });
     return response;
 }
