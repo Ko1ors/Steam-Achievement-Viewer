@@ -11,6 +11,7 @@ import { SyncProgress } from "@/models/API/SyncProgress";
 import { UserProfile } from "@/models/API/UserProfile";
 import { UserSettings } from "@/models/API/UserSettings";
 import type { AchievementGameOption, AchievementsPage, AchievementsQueryParams } from "@/models/API/AchievementsPage";
+import { BuildInfo } from "@/models/API/BuildInfo";
 import { notifyError } from "@/helpers/notifications";
 import { useSteamIdentityStore } from "@/stores/steamIdentity";
 
@@ -128,6 +129,12 @@ export const queueAchievementsUpdateAsync = async function(force: boolean = fals
 }
 
 
+
+// Build
+
+export const getBuildInfoAsync = async function() : Promise<Response<BuildInfo>> {
+    return await getAsync<BuildInfo>(apiUrl + "/version", { silent: true });
+}
 
 // Settings
 

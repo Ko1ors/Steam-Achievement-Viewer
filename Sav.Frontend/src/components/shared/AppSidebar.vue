@@ -75,14 +75,32 @@
                 </div>
             </template>
         </nav>
+        <div v-if="buildInfo" class="sidebar-footer">
+            <a
+                v-if="buildInfo.commitUrl"
+                class="build-info"
+                :href="buildInfo.commitUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                :title="`Deployed commit ${buildInfo.commit}`">
+                {{ buildInfo.display }}
+            </a>
+            <span
+                v-else
+                class="build-info"
+                :title="buildInfo.commit ? `Deployed commit ${buildInfo.commit}` : undefined">
+                {{ buildInfo.display }}
+            </span>
+        </div>
     </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { appPages, type AppPage } from '@/router/pages';
 import { PageTypes } from '@/helpers/routing';
+import { useBuildInfoStore } from '@/stores/buildInfo';
 import { useCurrentUserStore } from '@/stores/currentUser';
 
 defineProps<{
@@ -95,8 +113,14 @@ const emit = defineEmits<{
 }>();
 
 const currentUser = useCurrentUserStore();
+const buildInfoStore = useBuildInfoStore();
+const buildInfo = computed(() => buildInfoStore.info);
 const route = useRoute();
 const closeButton = ref<HTMLButtonElement | null>(null);
+
+onMounted(() => {
+    void buildInfoStore.loadAsync();
+});
 
 // v1 kept Login and Settings reachable while no user was loaded; the API key is added in Settings
 const ALWAYS_AVAILABLE: PageTypes[] = [PageTypes.Auth, PageTypes.Settings];
@@ -311,6 +335,34 @@ defineExpose({
 
 .nav-subitem-label {
     white-space: nowrap;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 16px 10px 2px;
+}
+
+.build-info {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--sav-text-faint, #8b8d9c);
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+        color: var(--sav-text-soft, #a4a6b6);
+    }
+}
+
+a.build-info {
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
 }
 
 .sidebar-backdrop {
