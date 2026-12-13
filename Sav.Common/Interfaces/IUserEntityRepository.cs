@@ -8,6 +8,12 @@ namespace Sav.Common.Interfaces
     {
         IEnumerable<UserGameEntity> GetGamesToQueue(string userId, TimeSpan resyncInterval, TimeSpan failedSyncRetryInterval);
 
+        IReadOnlyList<string> GetKnownSteamIds();
+
+        IReadOnlyList<UserGameEntity> GetGamesAwaitingSync(string userId);
+
+        (int Failed, int NotSynced) GetGamesAwaitingSyncCounts(string userId);
+
         Task<GameSyncStatusPageDto> GetGameSyncStatusAsync(string userId, int page, int count, string? search, string? status);
 
         void SetGameSyncStatus(string userId, string appId, GameSyncStatus status, string? error);

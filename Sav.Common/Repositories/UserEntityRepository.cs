@@ -42,6 +42,28 @@ namespace Sav.Common.Repositories
             _context.SaveChanges();
         }
 
+        public IReadOnlyList<string> GetKnownSteamIds() => _context.Users
+            .AsNoTracking()
+            .Select(u => u.SteamID64)
+            .ToList();
+
+        private IQueryable<UserGameEntity> GamesAwaitingSync(string userId) => _context.UserGames.AsNoTracking()
+            .Where(g => g.UserId == userId && !string.IsNullOrEmpty(g.StatsLink))
+            .Where(g => g.SyncStatus == GameSyncStatus.Failed || g.SyncStatus == GameSyncStatus.NotSynced);
+
+        public (int Failed, int NotSynced) GetGamesAwaitingSyncCounts(string userId)
+        {
+            var counts = GamesAwaitingSync(userId).GroupBy(g => g.SyncStatus)
+                .Select(group => new { Status = group.Key, Count = group.Count() })
+                .ToDictionary(row => row.Status, row => row.Count);
+            return (counts.GetValueOrDefault(GameSyncStatus.Failed), counts.GetValueOrDefault(GameSyncStatus.NotSynced));
+        }
+
+        public IReadOnlyList<UserGameEntity> GetGamesAwaitingSync(string userId) => GamesAwaitingSync(userId)
+            .OrderByDescending(g => g.SyncStatus == GameSyncStatus.NotSynced)
+            .ThenByDescending(g => g.LastPlayedAt)
+            .ToList();
+
         public IEnumerable<UserGameEntity> GetGamesToQueue(string userId, TimeSpan resyncInterval, TimeSpan failedSyncRetryInterval)
         {
             var resyncCutoff = DateTime.Now - resyncInterval;

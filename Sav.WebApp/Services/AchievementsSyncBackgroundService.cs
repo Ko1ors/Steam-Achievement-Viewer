@@ -1,4 +1,5 @@
 using Sav.Common.Interfaces;
+using Sav.Infrastructure.Entities;
 
 namespace Sav.WebApp.Services
 {
@@ -21,6 +22,7 @@ namespace Sav.WebApp.Services
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             MarkInterruptedSyncsAsFailed();
+            RequeueGamesAwaitingSync();
 
             var workerCount = Math.Max(1, _configuration.GetValue("AchievementsSync:WorkerCount", DefaultWorkerCount));
             _logger.LogInformation("Starting {WorkerCount} achievements sync workers", workerCount);
@@ -41,6 +43,28 @@ namespace Sav.WebApp.Services
             catch (Exception e)
             {
                 _logger.LogError(e, "Failed to reset interrupted achievements syncs");
+            }
+        }
+
+        private void RequeueGamesAwaitingSync()
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var repository = scope.ServiceProvider.GetRequiredService<IUserEntityRepository>();
+                var queue = scope.ServiceProvider.GetRequiredService<IQueueService<UserGameEntity>>();
+
+                foreach (var steamId in repository.GetKnownSteamIds())
+                {
+                    var awaitingSync = repository.GetGamesAwaitingSync(steamId);
+                    if (awaitingSync.Count > 0)
+                        _logger.LogInformation("Requeueing {Count} games awaiting sync for user {SteamId}", awaitingSync.Count, steamId);
+                    queue.Add(awaitingSync);
+                }
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to requeue games awaiting sync after startup");
             }
         }
 
