@@ -145,6 +145,18 @@ public class UserEntityRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void CompletedCount_CountsAllUnlocks_DirectlyByUser()
+    {
+        _context.Achievements.Add(MakeAchievement("30", "x1", 10f));
+        _context.UserAchievements.Add(MakeUnlock(UserA, "30", "x1", new DateTime(2026, 3, 1, 10, 0, 0)));
+        _context.UserGames.Single(g => g.UserId == UserA && g.AppID == "30").StatsLink = null;
+        _context.SaveChanges();
+
+        Assert.Equal(4, _repository.GetUserCompletedAchievementsCount(UserA));
+        Assert.Equal(1, _repository.GetUserCompletedAchievementsCount(UserB));
+    }
+
+    [Fact]
     public async Task UnknownRate_KeepsSentinel_WhileRealZeroRemainsZero()
     {
         var composites = _repository.GetUserAchievementComposites(UserA).ToList();
