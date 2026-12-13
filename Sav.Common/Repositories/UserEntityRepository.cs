@@ -213,7 +213,7 @@ namespace Sav.Common.Repositories
         public int GetUserCompletedAchievementsCount(string userId)
         {
             Log.Logger.Information("Getting completed achievements count for user {UserId}", userId);
-            return GetUserUserGamesQueryable(userId, true).SelectMany(ug => ug.UserAchievements).Where(ua => ua.UserId == userId).Count();
+            return _context.UserAchievements.Count(ua => ua.UserId == userId);
         }
 
         private IQueryable<GameEntity> GetUserIncompleteGamesQueryable(string userId)
