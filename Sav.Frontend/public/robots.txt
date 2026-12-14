@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /Auth
+Disallow: /Settings
+
+Sitemap: https://sav.ko1ors.com/sitemap.xml

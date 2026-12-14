@@ -3,15 +3,76 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Steam Achievement Viewer — Rarest &amp; Perfect Steam Games</title>
+    <meta name="description" content="Track your Steam achievement progress across your whole library: rarest achievements, perfect (100%) games, easiest completions and recently unlocked achievements." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#1b2838" />
+    <link rel="canonical" href="https://sav.ko1ors.com/" />
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <title>Steam Achievement Viewer</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Steam Achievement Viewer" />
+    <meta property="og:title" content="Steam Achievement Viewer — Rarest &amp; Perfect Steam Games" />
+    <meta property="og:description" content="Track your Steam achievement progress across your whole library: rarest achievements, perfect (100%) games, easiest completions and recently unlocked achievements." />
+    <meta property="og:url" content="https://sav.ko1ors.com/" />
+    <meta property="og:image" content="https://sav.ko1ors.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Steam Achievement Viewer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Steam Achievement Viewer — Rarest &amp; Perfect Steam Games" />
+    <meta name="twitter:description" content="Track your Steam achievement progress across your whole library: rarest achievements, perfect (100%) games, easiest completions and recently unlocked achievements." />
+    <meta name="twitter:image" content="https://sav.ko1ors.com/og-image.png" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://sav.ko1ors.com/#website",
+          "url": "https://sav.ko1ors.com/",
+          "name": "Steam Achievement Viewer",
+          "alternateName": "SAV",
+          "description": "Track your Steam achievement progress across your whole library: rarest achievements, perfect (100%) games, easiest completions and recently unlocked achievements.",
+          "inLanguage": "en"
+        },
+        {
+          "@type": "WebApplication",
+          "url": "https://sav.ko1ors.com/",
+          "name": "Steam Achievement Viewer",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Web",
+          "browserRequirements": "Requires JavaScript",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main style="font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5;">
+        <h1>Steam Achievement Viewer</h1>
+        <p>
+          Steam Achievement Viewer (SAV) helps players track their Steam achievement
+          progress across their whole library. Enter your Steam ID to explore your
+          achievements, see how close you are to completing each game, and find your
+          rarest unlocks.
+        </p>
+        <ul>
+          <li><a href="/RarestAchievements">Rarest achievements</a> — your hardest-earned unlocks, ranked by rarity.</li>
+          <li><a href="/ClosestAchievements">Most common achievements by game</a> — locked achievements almost everyone has, per game.</li>
+          <li><a href="/AllClosestAchievements">Most common achievements</a> — the locked achievements you are closest to unlocking across your library.</li>
+          <li><a href="/RecentlyUnlocked">Recently unlocked</a> — your latest achievement activity.</li>
+          <li><a href="/PerfectGames">Perfect games</a> — games you have completed to 100%.</li>
+          <li><a href="/EasiestGames">Easiest games</a> — the games closest to completion next.</li>
+        </ul>
+        <p>JavaScript is required to sign in with your Steam ID and view your achievements.</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

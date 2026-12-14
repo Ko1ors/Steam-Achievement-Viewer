@@ -8,6 +8,8 @@
 
 Steam achievement viewer (SAV) is an application that helps players to keep track of their achievement progress for different games.
 
+**Web version:** [sav.ko1ors.com](https://sav.ko1ors.com/) — track your rarest achievements, perfect (100%) games, and easiest completions online.
+
 ## Table of Contents
 * [General Information](#general-information)
 * [Technologies Used](#technologies-used)
