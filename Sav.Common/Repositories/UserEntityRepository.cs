@@ -239,6 +239,12 @@ namespace Sav.Common.Repositories
             return _context.UserAchievements.Count(ua => ua.UserId == userId);
         }
 
+        public int GetUserGamesCount(string userId)
+        {
+            Log.Logger.Information("Getting games count for user {UserId}", userId);
+            return _context.UserGames.Count(ug => ug.UserId == userId);
+        }
+
         private IQueryable<GameEntity> GetUserIncompleteGamesQueryable(string userId)
         {
             Log.Logger.Information("Getting incomplete games for user {UserId}", userId);

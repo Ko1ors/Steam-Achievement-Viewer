@@ -27,6 +27,8 @@ namespace Sav.Common.Services
 
         int GetCompletedAchievementsCount(string? steamId = null);
 
+        int GetGamesCount(string? steamId = null);
+
         int GetTotalAchievementsCount(string? steamId = null);
 
         Task<AchievementsPage> GetAchievementsPageAsync(string? steamId, AchievementsQuery query);

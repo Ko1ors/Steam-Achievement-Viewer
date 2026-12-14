@@ -162,6 +162,8 @@ public class UserEntityRepositoryTests : IDisposable
         Assert.Equal(1, _repository.GetUserCompletedAchievementsCount(UserB));
         Assert.Equal(6, _repository.GetUserTotalAchievementsCount(UserA));
         Assert.Equal(4, _repository.GetUserTotalAchievementsCount(UserB));
+        Assert.Equal(3, _repository.GetUserGamesCount(UserA));
+        Assert.Equal(1, _repository.GetUserGamesCount(UserB));
     }
 
     [Fact]

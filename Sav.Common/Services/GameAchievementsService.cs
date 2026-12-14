@@ -40,6 +40,11 @@ namespace Sav.Common.Services
             return _userRepository.GetUserCompletedAchievementsCount(ResolveSteamId(steamId));
         }
 
+        public int GetGamesCount(string? steamId = null)
+        {
+            return _userRepository.GetUserGamesCount(ResolveSteamId(steamId));
+        }
+
         public IEnumerable<GameEntity> GetIncompleteGames(string? steamId, int take = 25, int skip = 0)
         {
             return _userRepository.GetUserIncompleteGames(ResolveSteamId(steamId), take, skip);

@@ -78,7 +78,7 @@ namespace Sav.WebApp.Controllers
 
             return new UserProfileDto(
                 user,
-                _steamService.GetUserGames(steamId).Count(),
+                _gameAchievementsService.GetGamesCount(steamId),
                 _gameAchievementsService.GetTotalAchievementsCount(steamId),
                 _gameAchievementsService.GetCompletedAchievementsCount(steamId));
         }
