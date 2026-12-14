@@ -132,7 +132,7 @@ namespace SteamAchievementViewer.ViewModels
                 return;
 
             ProfileName = user.SteamID;
-            GameCount = _steamService.GetUserGames().Count();
+            GameCount = _gameAchievementsService.GetGamesCount();
             TotalAchievementCount = _gameAchievementsService.GetTotalAchievementsCount();
             AchievementCount = _gameAchievementsService.GetCompletedAchievementsCount();
             LoadingData = false;
