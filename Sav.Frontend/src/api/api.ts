@@ -128,6 +128,14 @@ export const queueAchievementsUpdateAsync = async function(force: boolean = fals
     return await postAsync<unknown>(apiUrl + "/steam/queueAchievementsUpdate" + toQueryString({ force: force || undefined }), {}, { silent: true });
 }
 
+/**
+ * Asks the web host to refresh the Steam library when it went stale. Returns true when a
+ * background refresh was started; the host throttles it, so it is cheap to call on every visit.
+ */
+export const refreshLibraryIfStaleAsync = async function() : Promise<Response<boolean>> {
+    return await postAsync<boolean>(apiUrl + "/steam/refreshIfStale", {}, { silent: true });
+}
+
 
 
 // Build

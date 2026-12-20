@@ -5,7 +5,7 @@ using Sav.Infrastructure.Entities;
 namespace Sav.WebApp.Services
 {
     /// <summary>
-    /// Refreshes a web visitor's Steam library when their stored data is older than the fixed
+    /// Refreshes a web visitor's Steam library when the stored data is older than the fixed
     /// server interval. Web settings are server-managed, so the interval is not user-configurable.
     /// </summary>
     public class LibraryRefreshService
@@ -23,39 +23,42 @@ namespace Sav.WebApp.Services
 
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<LibraryRefreshService> _logger;
+        private readonly RefreshThrottle _throttle;
 
         public LibraryRefreshService(IServiceScopeFactory scopeFactory, ILogger<LibraryRefreshService> logger)
         {
             _scopeFactory = scopeFactory;
             _logger = logger;
+            _throttle = new RefreshThrottle(RefreshInterval, FailedRefreshRetryDelay);
         }
 
         /// <summary>
-        /// Starts a background library refresh when the user has not been refreshed within
-        /// <see cref="RefreshInterval"/>. Cheap enough to call on every profile request.
+        /// Records that the library was just refreshed, so the next visit does not start another
+        /// automatic refresh.
         /// </summary>
-        public void RequestRefreshIfStale(string? steamId)
+        public void MarkRefreshed(string? steamId)
         {
             if (string.IsNullOrWhiteSpace(steamId))
                 return;
 
-            var id = steamId.Trim();
+            _throttle.MarkRefreshed(steamId.Trim(), DateTime.UtcNow);
+        }
 
-            try
-            {
-                using var scope = _scopeFactory.CreateScope();
-                var repository = scope.ServiceProvider.GetRequiredService<IUserEntityRepository>();
-                if (!repository.TryClaimAutoUpdate(id, DateTime.UtcNow, DateTime.UtcNow - RefreshInterval))
-                    return;
-            }
-            catch (Exception e)
-            {
-                // A failed staleness check must never break the profile request it was attached to.
-                _logger.LogError(e, "Failed to check whether the library needs a refresh for {SteamId}", id);
-                return;
-            }
+        /// <summary>
+        /// Starts a background library refresh when the user has not been refreshed within
+        /// <see cref="RefreshInterval"/>. Returns true when a refresh was started.
+        /// </summary>
+        public bool RequestRefreshIfStale(string? steamId)
+        {
+            if (string.IsNullOrWhiteSpace(steamId))
+                return false;
+
+            var id = steamId.Trim();
+            if (!_throttle.TryClaim(id, DateTime.UtcNow))
+                return false;
 
             _ = Task.Run(() => RefreshAsync(id));
+            return true;
         }
 
         private async Task RefreshAsync(string steamId)
@@ -71,7 +74,9 @@ namespace Sav.WebApp.Services
                 if (profileResult != ProfileUpdateResult.Success)
                 {
                     _logger.LogWarning("Web library refresh skipped for {SteamId}, profile result {Result}", steamId, profileResult);
-                    ReleaseClaim(steamId, retryImmediately: profileResult == ProfileUpdateResult.Failed);
+                    // A private or missing profile is not transient: visits must not keep asking Steam.
+                    if (profileResult == ProfileUpdateResult.Failed)
+                        _throttle.ReleaseAfterFailure(steamId, DateTime.UtcNow);
                     return;
                 }
 
@@ -79,9 +84,9 @@ namespace Sav.WebApp.Services
                 if (gamesResult != GamesUpdateResult.Success)
                 {
                     _logger.LogWarning("Web library refresh skipped for {SteamId}, game list result {Result}", steamId, gamesResult);
-                    // A missing API key is a configuration problem, not a transient one: keep the
-                    // claim so visits do not keep asking Steam while the key stays unset.
-                    ReleaseClaim(steamId, retryImmediately: gamesResult == GamesUpdateResult.Failed);
+                    // A missing API key is a configuration problem, not a transient one.
+                    if (gamesResult == GamesUpdateResult.Failed)
+                        _throttle.ReleaseAfterFailure(steamId, DateTime.UtcNow);
                     return;
                 }
 
@@ -99,26 +104,7 @@ namespace Sav.WebApp.Services
             catch (Exception e)
             {
                 _logger.LogError(e, "Web library refresh failed for {SteamId}", steamId);
-                ReleaseClaim(steamId, retryImmediately: true);
-            }
-        }
-
-        private void ReleaseClaim(string steamId, bool retryImmediately)
-        {
-            // A permanent failure (private or missing profile) keeps the claim so visits do not
-            // hammer Steam; a transient failure becomes eligible again after the retry delay.
-            if (!retryImmediately)
-                return;
-
-            try
-            {
-                using var scope = _scopeFactory.CreateScope();
-                var repository = scope.ServiceProvider.GetRequiredService<IUserEntityRepository>();
-                repository.SetLastAutoUpdateUtc(steamId, DateTime.UtcNow - RefreshInterval + FailedRefreshRetryDelay);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Failed to release the web library refresh claim for {SteamId}", steamId);
+                _throttle.ReleaseAfterFailure(steamId, DateTime.UtcNow);
             }
         }
     }

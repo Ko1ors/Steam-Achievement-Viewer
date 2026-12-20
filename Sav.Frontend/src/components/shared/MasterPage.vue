@@ -20,9 +20,11 @@ import AppHeader from '@/components/shared/AppHeader.vue';
 import AppSidebar from '@/components/shared/AppSidebar.vue';
 import { subscribeToToasts } from '@/helpers/notifications';
 import { useMediaQuery } from '@/composables/useMediaQuery';
+import { useCurrentUserStore } from '@/stores/currentUser';
 
 const toast = useToast();
 const route = useRoute();
+const currentUser = useCurrentUserStore();
 const isMobile = useMediaQuery('(max-width: 992px)');
 const isSidebarOpen = ref(false);
 const sidebar = ref<InstanceType<typeof AppSidebar> | null>(null);
@@ -62,6 +64,8 @@ let unsubscribe: (() => void) | undefined;
 onMounted(() => {
     unsubscribe = subscribeToToasts(options => toast.add(options));
     document.addEventListener('keydown', onKeydown);
+    // Web hosting has no background updater: opening the app refreshes a stale Steam library.
+    currentUser.requestLibraryRefreshAsync();
 });
 
 onUnmounted(() => {

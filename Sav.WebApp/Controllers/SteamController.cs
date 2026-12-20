@@ -42,11 +42,20 @@ namespace Sav.WebApp.Controllers
         [HttpGet("currentUser")]
         public IActionResult GetCurrentUser()
         {
-            var steamId = _steamService.GetUserId();
-            if (_mode == AppMode.Web && !string.IsNullOrWhiteSpace(steamId))
-                _libraryRefresh.RequestRefreshIfStale(steamId);
-
             return Ok(CreateCurrentUserDto());
+        }
+
+        /// <summary>
+        /// Web visitors have no background updater, so the app asks for a refresh when it opens.
+        /// Kept out of the profile request so reading a profile never calls Steam.
+        /// </summary>
+        [HttpPost("refreshIfStale")]
+        public IActionResult RefreshIfStale()
+        {
+            if (_mode != AppMode.Web)
+                return Ok(false);
+
+            return Ok(_libraryRefresh.RequestRefreshIfStale(_steamService.GetUserId()));
         }
 
         [HttpPost("currentUser")]
@@ -140,11 +149,7 @@ namespace Sav.WebApp.Controllers
 
             var result = await _steamService.TryUpdateGamesAsync(steamId.Trim());
             if (result == GamesUpdateResult.Success)
-            {
-                // The visitor just refreshed the library, so the next page visit does not start
-                // another automatic refresh.
-                _userRepository.SetLastAutoUpdateUtc(steamId.Trim(), DateTime.UtcNow);
-            }
+                _libraryRefresh.MarkRefreshed(steamId);
 
             return Ok(result.ToString());
         }

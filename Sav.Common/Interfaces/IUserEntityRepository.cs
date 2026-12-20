@@ -16,12 +16,6 @@ namespace Sav.Common.Interfaces
 
         (int Failed, int NotSynced) GetGamesAwaitingSyncCounts(string userId);
 
-        DateTime? GetLastAutoUpdateUtc(string userId);
-
-        void SetLastAutoUpdateUtc(string userId, DateTime utc);
-
-        bool TryClaimAutoUpdate(string userId, DateTime utc, DateTime cutoff);
-
         DateTime? GetUserLastSyncedAt(string userId);
 
         Task<GameSyncStatusPageDto> GetGameSyncStatusAsync(string userId, int page, int count, string? search, string? status);

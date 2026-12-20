@@ -8,6 +8,7 @@ using Sav.Common.Repositories;
 using Sav.Common.Services;
 using Sav.Infrastructure;
 using Sav.Infrastructure.Entities;
+using Sav.WebApp.Services;
 using System.Diagnostics;
 using Xunit;
 
@@ -224,29 +225,29 @@ public class UserEntityRepositoryTests : IDisposable
     [Fact]
     public void AutoUpdateClaim_IsExclusive_AndExpiresAfterTheInterval()
     {
+        var throttle = new RefreshThrottle(TimeSpan.FromHours(1), TimeSpan.FromMinutes(10));
         var now = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
-        var cutoff = now - TimeSpan.FromHours(1);
 
-        Assert.Null(_repository.GetLastAutoUpdateUtc(UserA));
-        Assert.True(_repository.TryClaimAutoUpdate(UserA, now, cutoff));
-        Assert.Equal(now, _repository.GetLastAutoUpdateUtc(UserA));
+        Assert.True(throttle.TryClaim(UserA, now));
 
         // A second visit inside the interval does not start another refresh.
-        Assert.False(_repository.TryClaimAutoUpdate(UserA, now.AddMinutes(5), cutoff));
+        Assert.False(throttle.TryClaim(UserA, now.AddMinutes(5)));
+        Assert.False(throttle.TryClaim(UserA, now.AddMinutes(59)));
 
-        // Another profile is claimed independently.
-        Assert.True(_repository.TryClaimAutoUpdate(UserB, now, cutoff));
+        // Another profile is throttled independently.
+        Assert.True(throttle.TryClaim(UserB, now));
 
-        // Once the stored claim is older than the interval it can be taken again.
-        Assert.True(_repository.TryClaimAutoUpdate(UserA, now.AddHours(2), now.AddHours(1)));
-        Assert.Equal(now.AddHours(2), _repository.GetLastAutoUpdateUtc(UserA));
+        // A manual refresh keeps the next visits read-only.
+        throttle.MarkRefreshed(UserB, now.AddMinutes(30));
+        Assert.False(throttle.TryClaim(UserB, now.AddMinutes(60)));
 
-        // A transient failure releases the claim early by writing an older timestamp, so a visit
-        // becomes eligible again after the retry delay instead of the full interval.
-        var releasedAt = now - TimeSpan.FromMinutes(50);
-        _repository.SetLastAutoUpdateUtc(UserA, releasedAt);
-        Assert.False(_repository.TryClaimAutoUpdate(UserA, now, cutoff));
-        Assert.True(_repository.TryClaimAutoUpdate(UserA, now.AddMinutes(11), now.AddMinutes(11) - TimeSpan.FromHours(1)));
+        // Once the interval passed the profile can be refreshed again.
+        Assert.True(throttle.TryClaim(UserA, now.AddHours(1)));
+
+        // A transient failure becomes eligible after the retry delay, not the full interval.
+        throttle.ReleaseAfterFailure(UserA, now.AddHours(1));
+        Assert.False(throttle.TryClaim(UserA, now.AddHours(1).AddMinutes(9)));
+        Assert.True(throttle.TryClaim(UserA, now.AddHours(1).AddMinutes(10)));
     }
 
     [Fact]

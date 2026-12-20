@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { getCurrentUserAsync, getSyncProgressAsync, updateCurrentUserAsync } from '@/api/api';
+import { getCurrentUserAsync, getSyncProgressAsync, refreshLibraryIfStaleAsync, updateCurrentUserAsync } from '@/api/api';
 import { useSteamIdentityStore } from './steamIdentity';
 import type { CurrentUser } from '@/models/API/CurrentUser';
 import type { SyncProgress } from '@/models/API/SyncProgress';
@@ -117,6 +117,14 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
         queueSize.value = response.data.queueSize;
     };
 
+    /** Asks the web host to refresh a Steam library that went stale; the host throttles it. */
+    const requestLibraryRefreshAsync = async () => {
+        if (!isWebMode.value || !isLoggedIn.value)
+            return;
+
+        await refreshLibraryIfStaleAsync();
+    };
+
     const setCurrentUserAsync = async (id: string) => {
         const sequence = ++loadSequence;
         loading.value = false;
@@ -144,6 +152,7 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
         loadAsync,
         ensureLoadedAsync,
         refreshSyncProgressAsync,
+        requestLibraryRefreshAsync,
         selectValidatedProfile,
         setCurrentUserAsync,
     };
