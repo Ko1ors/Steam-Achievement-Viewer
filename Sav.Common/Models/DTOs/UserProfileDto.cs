@@ -34,7 +34,11 @@ namespace Sav.Common.Models.DTOs
 
         public int CompletedAchievementsCount { get; set; }
 
-        public UserProfileDto(UserEntity user, int gamesCount, int totalAchievementsCount, int completedAchievementsCount)
+        /// <summary>When a game of this profile was last synced successfully.</summary>
+        public DateTime? LastSyncedAt { get; set; }
+
+        public UserProfileDto(UserEntity user, int gamesCount, int totalAchievementsCount, int completedAchievementsCount,
+            DateTime? lastSyncedAt)
         {
             SteamID64 = user.SteamID64;
             SteamID = user.SteamID;
@@ -51,6 +55,7 @@ namespace Sav.Common.Models.DTOs
             GamesCount = gamesCount;
             TotalAchievementsCount = totalAchievementsCount;
             CompletedAchievementsCount = completedAchievementsCount;
+            LastSyncedAt = lastSyncedAt;
         }
     }
 }

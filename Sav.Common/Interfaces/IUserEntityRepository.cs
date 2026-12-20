@@ -8,11 +8,21 @@ namespace Sav.Common.Interfaces
     {
         IEnumerable<UserGameEntity> GetGamesToQueue(string userId, TimeSpan resyncInterval, TimeSpan failedSyncRetryInterval);
 
+        IEnumerable<UserGameEntity> GetPlayedSinceSyncToQueue(string userId, TimeSpan resyncInterval);
+
         IReadOnlyList<string> GetKnownSteamIds();
 
         IReadOnlyList<UserGameEntity> GetGamesAwaitingSync(string userId);
 
         (int Failed, int NotSynced) GetGamesAwaitingSyncCounts(string userId);
+
+        DateTime? GetLastAutoUpdateUtc(string userId);
+
+        void SetLastAutoUpdateUtc(string userId, DateTime utc);
+
+        bool TryClaimAutoUpdate(string userId, DateTime utc, DateTime cutoff);
+
+        DateTime? GetUserLastSyncedAt(string userId);
 
         Task<GameSyncStatusPageDto> GetGameSyncStatusAsync(string userId, int page, int count, string? search, string? status);
 

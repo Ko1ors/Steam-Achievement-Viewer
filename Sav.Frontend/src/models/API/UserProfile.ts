@@ -14,4 +14,5 @@ export interface UserProfile {
     gamesCount: number;
     totalAchievementsCount: number;
     completedAchievementsCount: number;
+    lastSyncedAt?: string | null;
 }

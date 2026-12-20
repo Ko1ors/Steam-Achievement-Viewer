@@ -395,8 +395,8 @@ const lastSyncLabel = computed(() => {
     if (currentUser.isSyncing)
         return 'Syncing now';
 
-    return currentUser.syncProgress?.finishedAt
-        ? `Synced ${formatRelative(currentUser.syncProgress.finishedAt)}`
+    return profile.value?.lastSyncedAt
+        ? `Synced ${formatRelative(profile.value.lastSyncedAt)}`
         : '';
 });
 
@@ -540,8 +540,15 @@ watch(() => currentUser.steamId, () => {
     reloadAsync();
 });
 
-watch(() => currentUser.isSyncing, (isSyncing, wasSyncing) => {
-    if (wasSyncing && !isSyncing)
+watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
+    if (!wasSyncing || isSyncing)
+        return;
+
+    // A server-side library refresh and achievement sync finished: reload the profile so the
+    // game counts and the last synced label reflect what was just synced.
+    const steamId = currentUser.steamId;
+    await currentUser.loadAsync(true);
+    if (currentUser.steamId === steamId)
         loadHighlightsAsync();
 });
 </script>

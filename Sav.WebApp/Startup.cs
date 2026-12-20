@@ -127,6 +127,7 @@ namespace Sav.WebApp
             services.AddControllers();
             // Keep the Electron override and the selected service lifetimes consistent for this host.
             services.AddSingleton(typeof(AppMode), mode);
+            services.AddSingleton<LibraryRefreshService>();
             services.AddHostedService<AchievementsSyncBackgroundService>();
 
             if (mode == AppMode.Desktop)

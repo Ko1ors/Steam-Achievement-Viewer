@@ -179,6 +179,94 @@ public class UserEntityRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void PlayedSinceSyncQueue_QueuesNeverSyncedAndPlayed_ExcludesFailedAndRecentlySynced()
+    {
+        var now = DateTime.Now;
+        var syncedLongAgo = now.AddDays(-2);
+        var syncedRecently = now.AddMinutes(-30);
+        var resyncInterval = TimeSpan.FromDays(1);
+
+        _context.Games.Add(new GameEntity { AppID = "40", Name = "No Stats Game", Logo = "logo40", StoreLink = "store/40" });
+
+        // Played after its last successful sync -> queued.
+        var played = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame);
+        played.LastSyncedAt = syncedLongAgo;
+        played.LastPlayedAt = syncedLongAgo.AddHours(4);
+
+        // Synced within the resync interval -> not queued even though it was played.
+        var fresh = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == CompletedGame);
+        fresh.LastSyncedAt = syncedRecently;
+        fresh.LastPlayedAt = syncedRecently.AddMinutes(1);
+
+        // Never synced -> queued.
+        var neverSynced = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == "30");
+        neverSynced.SyncStatus = GameSyncStatus.NotSynced;
+
+        // Failed games are left alone by the automatic refresh.
+        var failed = _context.UserGames.Single(g => g.UserId == UserB && g.AppID == ShareGame);
+        failed.SyncStatus = GameSyncStatus.Failed;
+        failed.LastSyncedAt = syncedLongAgo;
+        failed.LastPlayedAt = syncedLongAgo.AddHours(9);
+
+        // Games without a stats page can never be synced.
+        var noStats = MakeUserGame(UserB, "40");
+        noStats.StatsLink = null;
+        _context.UserGames.Add(noStats);
+
+        _context.SaveChanges();
+
+        var queued = _repository.GetPlayedSinceSyncToQueue(UserA, resyncInterval).Select(g => g.AppID).ToList();
+        Assert.Equal(new[] { ShareGame, "30" }, queued);
+
+        Assert.Empty(_repository.GetPlayedSinceSyncToQueue(UserB, resyncInterval));
+    }
+
+    [Fact]
+    public void AutoUpdateClaim_IsExclusive_AndExpiresAfterTheInterval()
+    {
+        var now = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
+        var cutoff = now - TimeSpan.FromHours(1);
+
+        Assert.Null(_repository.GetLastAutoUpdateUtc(UserA));
+        Assert.True(_repository.TryClaimAutoUpdate(UserA, now, cutoff));
+        Assert.Equal(now, _repository.GetLastAutoUpdateUtc(UserA));
+
+        // A second visit inside the interval does not start another refresh.
+        Assert.False(_repository.TryClaimAutoUpdate(UserA, now.AddMinutes(5), cutoff));
+
+        // Another profile is claimed independently.
+        Assert.True(_repository.TryClaimAutoUpdate(UserB, now, cutoff));
+
+        // Once the stored claim is older than the interval it can be taken again.
+        Assert.True(_repository.TryClaimAutoUpdate(UserA, now.AddHours(2), now.AddHours(1)));
+        Assert.Equal(now.AddHours(2), _repository.GetLastAutoUpdateUtc(UserA));
+
+        // A transient failure releases the claim early by writing an older timestamp, so a visit
+        // becomes eligible again after the retry delay instead of the full interval.
+        var releasedAt = now - TimeSpan.FromMinutes(50);
+        _repository.SetLastAutoUpdateUtc(UserA, releasedAt);
+        Assert.False(_repository.TryClaimAutoUpdate(UserA, now, cutoff));
+        Assert.True(_repository.TryClaimAutoUpdate(UserA, now.AddMinutes(11), now.AddMinutes(11) - TimeSpan.FromHours(1)));
+    }
+
+    [Fact]
+    public void LastSyncedAt_ReturnsLatestSuccessfulSync_OrNullWhenNothingWasSynced()
+    {
+        Assert.Null(_repository.GetUserLastSyncedAt(UserA));
+
+        var first = new DateTime(2026, 12, 10, 10, 0, 0);
+        var latest = new DateTime(2026, 12, 14, 10, 0, 0);
+
+        _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame).LastSyncedAt = first;
+        _context.UserGames.Single(g => g.UserId == UserA && g.AppID == CompletedGame).LastSyncedAt = latest;
+        _context.SaveChanges();
+
+        Assert.Equal(latest, _repository.GetUserLastSyncedAt(UserA));
+        Assert.Null(_repository.GetUserLastSyncedAt(UserB));
+        Assert.Null(_repository.GetUserLastSyncedAt("76561198000000009"));
+    }
+
+    [Fact]
     public void KnownSteamIds_AndGamesAwaitingSync_RebuildQueueInputsAfterRestart()
     {
         _repository.SetGameSyncStatus(UserA, ShareGame, GameSyncStatus.Syncing, null);

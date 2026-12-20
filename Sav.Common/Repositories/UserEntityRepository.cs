@@ -47,6 +47,42 @@ namespace Sav.Common.Repositories
             .Select(u => u.SteamID64)
             .ToList();
 
+        public DateTime? GetLastAutoUpdateUtc(string userId) => _context.Users
+            .AsNoTracking()
+            .Where(u => u.SteamID64 == userId)
+            .Select(u => u.LastAutoUpdateUtc)
+            .FirstOrDefault();
+
+        public void SetLastAutoUpdateUtc(string userId, DateTime utc)
+        {
+            var user = _context.Users.FirstOrDefault(u => u.SteamID64 == userId);
+            if (user is null)
+                return;
+
+            user.LastAutoUpdateUtc = utc;
+            _context.SaveChanges();
+        }
+
+        public bool TryClaimAutoUpdate(string userId, DateTime utc, DateTime cutoff)
+        {
+            var updated = _context.Users
+                .Where(u => u.SteamID64 == userId && (u.LastAutoUpdateUtc == null || u.LastAutoUpdateUtc < cutoff))
+                .ExecuteUpdate(setters => setters.SetProperty(u => u.LastAutoUpdateUtc, utc));
+
+            return updated > 0;
+        }
+
+        public DateTime? GetUserLastSyncedAt(string userId)
+        {
+            Log.Logger.Information("Getting last sync time for user {UserId}", userId);
+            return _context.UserGames
+                .AsNoTracking()
+                .Where(ug => ug.UserId == userId && ug.LastSyncedAt != null)
+                .OrderByDescending(ug => ug.LastSyncedAt)
+                .Select(ug => ug.LastSyncedAt)
+                .FirstOrDefault();
+        }
+
         private IQueryable<UserGameEntity> GamesAwaitingSync(string userId) => _context.UserGames.AsNoTracking()
             .Where(g => g.UserId == userId && !string.IsNullOrEmpty(g.StatsLink))
             .Where(g => g.SyncStatus == GameSyncStatus.Failed || g.SyncStatus == GameSyncStatus.NotSynced);
@@ -82,6 +118,26 @@ namespace Sav.Common.Repositories
             return userGames
                 .Where(ug => ug.LastSyncedAt == null
                     || ug.SyncStatus == GameSyncStatus.Failed
+                    || (ug.LastSyncedAt < resyncCutoff && ug.LastPlayedAt != null && ug.LastPlayedAt > ug.LastSyncedAt))
+                .OrderByDescending(ug => ug.LastPlayedAt)
+                .AsEnumerable();
+        }
+
+        public IEnumerable<UserGameEntity> GetPlayedSinceSyncToQueue(string userId, TimeSpan resyncInterval)
+        {
+            var resyncCutoff = DateTime.Now - resyncInterval;
+
+            Log.Logger.Information("Getting games played since sync for user {UserId}", userId);
+
+            // Used by the automatic web refresh: only never-synced games and games played after
+            // their last successful sync are queued. Games that already failed stay visible as
+            // failed instead of being retried on every visit.
+            var userGames = _context.UserGames
+                .Where(ug => ug.UserId == userId && !string.IsNullOrEmpty(ug.StatsLink))
+                .Where(ug => ug.SyncStatus != GameSyncStatus.Syncing && ug.SyncStatus != GameSyncStatus.Failed);
+
+            return userGames
+                .Where(ug => ug.LastSyncedAt == null
                     || (ug.LastSyncedAt < resyncCutoff && ug.LastPlayedAt != null && ug.LastPlayedAt > ug.LastSyncedAt))
                 .OrderByDescending(ug => ug.LastPlayedAt)
                 .AsEnumerable();

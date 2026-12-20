@@ -5,6 +5,7 @@ using Sav.Common.Models;
 using Sav.Common.Models.DTOs;
 using Sav.Common.Services;
 using Sav.Infrastructure.Entities;
+using Sav.WebApp.Services;
 
 namespace Sav.WebApp.Controllers
 {
@@ -17,10 +18,11 @@ namespace Sav.WebApp.Controllers
         private readonly IAchievementsSyncTrackerService _syncTracker;
         private readonly IUserEntityRepository _userRepository;
         private readonly AppMode _mode;
+        private readonly LibraryRefreshService _libraryRefresh;
 
         public SteamController(ISteamService steamService, IQueueService<UserGameEntity> queueService,
             IGameAchievementsService gameAchievementsService, IAchievementsSyncTrackerService syncTracker,
-            IUserEntityRepository userRepository, AppMode mode)
+            IUserEntityRepository userRepository, AppMode mode, LibraryRefreshService libraryRefresh)
         {
             _steamService = steamService;
             _queueService = queueService;
@@ -28,6 +30,7 @@ namespace Sav.WebApp.Controllers
             _syncTracker = syncTracker;
             _userRepository = userRepository;
             _mode = mode;
+            _libraryRefresh = libraryRefresh;
         }
 
         [HttpGet("isLogged")]
@@ -39,6 +42,10 @@ namespace Sav.WebApp.Controllers
         [HttpGet("currentUser")]
         public IActionResult GetCurrentUser()
         {
+            var steamId = _steamService.GetUserId();
+            if (_mode == AppMode.Web && !string.IsNullOrWhiteSpace(steamId))
+                _libraryRefresh.RequestRefreshIfStale(steamId);
+
             return Ok(CreateCurrentUserDto());
         }
 
@@ -80,7 +87,8 @@ namespace Sav.WebApp.Controllers
                 user,
                 _gameAchievementsService.GetGamesCount(steamId),
                 _gameAchievementsService.GetTotalAchievementsCount(steamId),
-                _gameAchievementsService.GetCompletedAchievementsCount(steamId));
+                _gameAchievementsService.GetCompletedAchievementsCount(steamId),
+                _userRepository.GetUserLastSyncedAt(steamId));
         }
 
         [HttpGet("user")]
@@ -131,6 +139,13 @@ namespace Sav.WebApp.Controllers
                 return BadRequest("Steam ID is required.");
 
             var result = await _steamService.TryUpdateGamesAsync(steamId.Trim());
+            if (result == GamesUpdateResult.Success)
+            {
+                // The visitor just refreshed the library, so the next page visit does not start
+                // another automatic refresh.
+                _userRepository.SetLastAutoUpdateUtc(steamId.Trim(), DateTime.UtcNow);
+            }
+
             return Ok(result.ToString());
         }
 
