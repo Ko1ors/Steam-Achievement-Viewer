@@ -7,6 +7,30 @@
     <meta name="description" content="Track your Steam achievement progress across your whole library: rarest achievements, perfect (100%) games, easiest completions and recently unlocked achievements." />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#1b2838" />
+    <script>
+      // Run before first paint: JS-enabled browsers hide the no-JS SEO content
+      // and show the boot splash until Vue replaces #app on mount.
+      document.documentElement.classList.add("js");
+    </script>
+    <style>
+      html, body, #app { height: 100%; margin: 0; }
+      html, body { background-color: #101116; }
+      .boot-splash { display: none; }
+      html.js .seo-fallback { display: none; }
+      html.js .boot-splash { display: flex; align-items: center; justify-content: center; height: 100%; }
+      .boot-splash-ring {
+        width: 32px;
+        height: 32px;
+        border: 3px solid rgba(165, 136, 255, 0.25);
+        border-top-color: #a588ff;
+        border-radius: 50%;
+        animation: boot-splash-spin 0.8s linear infinite;
+      }
+      @keyframes boot-splash-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash-ring { animation: none; }
+      }
+    </style>
     <link rel="canonical" href="https://sav.ko1ors.com/" />
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -54,7 +78,7 @@
   </head>
   <body>
     <div id="app">
-      <main style="font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5;">
+      <main class="seo-fallback" style="font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5;">
         <h1>Steam Achievement Viewer</h1>
         <p>
           Steam Achievement Viewer (SAV) helps players track their Steam achievement
@@ -72,6 +96,9 @@
         </ul>
         <p>JavaScript is required to sign in with your Steam ID and view your achievements.</p>
       </main>
+      <div class="boot-splash" role="status" aria-label="Loading Steam Achievement Viewer">
+        <div class="boot-splash-ring" aria-hidden="true"></div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

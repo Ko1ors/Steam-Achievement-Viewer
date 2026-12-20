@@ -22,4 +22,7 @@ app.use(PrimeVue);
 app.use(ToastService);
 app.use(ConfirmationService);
 app.directive('tooltip', Tooltip);
-app.mount('#app');
+
+// Leave the boot splash from index.html on screen until the first route resolves; the
+// initial guard awaits the current-user request, so mounting earlier paints an empty app.
+router.isReady().catch(() => undefined).then(() => app.mount('#app'));
