@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Sav.Common.Interfaces;
 using Sav.Common.Services;
 using Sav.Infrastructure.Entities;
@@ -5,7 +6,7 @@ using Sav.Infrastructure.Entities;
 namespace Sav.WebApp.Services
 {
     /// <summary>
-    /// Refreshes a web visitor's Steam library when the stored data is older than the fixed
+    /// Refreshes a web visitor's Steam library when their stored data is older than the fixed
     /// server interval. Web settings are server-managed, so the interval is not user-configurable.
     /// </summary>
     public class LibraryRefreshService
@@ -25,12 +26,21 @@ namespace Sav.WebApp.Services
         private readonly ILogger<LibraryRefreshService> _logger;
         private readonly RefreshThrottle _throttle;
 
+        private readonly ConcurrentDictionary<string, RefreshReport> _reports = new(StringComparer.Ordinal);
+
         public LibraryRefreshService(IServiceScopeFactory scopeFactory, ILogger<LibraryRefreshService> logger)
         {
             _scopeFactory = scopeFactory;
             _logger = logger;
             _throttle = new RefreshThrottle(RefreshInterval, FailedRefreshRetryDelay);
         }
+
+        /// <summary>
+        /// What the most recent refresh of one visitor did. Hosting offers no log access from the
+        /// site itself, so the outcome of the last attempt is kept in memory for diagnosis.
+        /// </summary>
+        public RefreshReport? GetLastReport(string? steamId) =>
+            string.IsNullOrWhiteSpace(steamId) ? null : _reports.GetValueOrDefault(steamId.Trim());
 
         /// <summary>
         /// Records that the library was just refreshed, so the next visit does not start another
@@ -63,6 +73,8 @@ namespace Sav.WebApp.Services
 
         private async Task RefreshAsync(string steamId)
         {
+            var report = new RefreshReport { SteamId = steamId, StartedAt = DateTime.UtcNow };
+
             try
             {
                 using var scope = _scopeFactory.CreateScope();
@@ -71,6 +83,7 @@ namespace Sav.WebApp.Services
                 _logger.LogInformation("Refreshing stale web library for {SteamId}", steamId);
 
                 var profileResult = await steamService.TryUpdateProfileAsync(steamId);
+                report.ProfileResult = profileResult.ToString();
                 if (profileResult != ProfileUpdateResult.Success)
                 {
                     // A stale profile must not stop the refresh: the game list and the played-since
@@ -81,6 +94,7 @@ namespace Sav.WebApp.Services
                 }
 
                 var gamesResult = await steamService.TryUpdateGamesAsync(steamId);
+                report.GamesResult = gamesResult.ToString();
                 if (gamesResult != GamesUpdateResult.Success)
                 {
                     _logger.LogWarning("Web library refresh skipped for {SteamId}, game list result {Result}", steamId, gamesResult);
@@ -93,6 +107,7 @@ namespace Sav.WebApp.Services
                 var repository = scope.ServiceProvider.GetRequiredService<IUserEntityRepository>();
                 var queue = scope.ServiceProvider.GetRequiredService<IQueueService<UserGameEntity>>();
                 var toQueue = repository.GetPlayedSinceSyncToQueue(steamId, AchievementsResyncInterval).ToList();
+                report.QueuedCount = toQueue.Count;
                 if (toQueue.Count > 0)
                 {
                     _logger.LogInformation("Queueing {Count} games played since sync for {SteamId}", toQueue.Count, steamId);
@@ -103,9 +118,32 @@ namespace Sav.WebApp.Services
             }
             catch (Exception e)
             {
+                report.Error = $"{e.GetType().Name}: {e.Message}";
                 _logger.LogError(e, "Web library refresh failed for {SteamId}", steamId);
                 _throttle.ReleaseAfterFailure(steamId, DateTime.UtcNow);
             }
+            finally
+            {
+                report.FinishedAt = DateTime.UtcNow;
+                _reports[steamId] = report;
+            }
+        }
+
+        public sealed class RefreshReport
+        {
+            public string? SteamId { get; set; }
+
+            public DateTime StartedAt { get; set; }
+
+            public DateTime? FinishedAt { get; set; }
+
+            public string? ProfileResult { get; set; }
+
+            public string? GamesResult { get; set; }
+
+            public int QueuedCount { get; set; }
+
+            public string? Error { get; set; }
         }
     }
 }

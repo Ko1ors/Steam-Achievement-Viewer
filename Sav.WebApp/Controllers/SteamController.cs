@@ -58,6 +58,17 @@ namespace Sav.WebApp.Controllers
             return Ok(_libraryRefresh.RequestRefreshIfStale(_steamService.GetUserId()));
         }
 
+        /// <summary>
+        /// Outcome of the caller's last automatic library refresh. Read-only: it explains why recent
+        /// play is or is not queued when the host offers no log access. It only answers for the
+        /// Steam ID the caller already sends.
+        /// </summary>
+        [HttpGet("refreshStatus")]
+        public IActionResult GetRefreshStatus()
+        {
+            return Ok(_libraryRefresh.GetLastReport(_steamService.GetUserId()));
+        }
+
         [HttpPost("currentUser")]
         public IActionResult SetCurrentUser([FromBody] SetCurrentUserRequest request)
         {
