@@ -95,6 +95,9 @@ namespace Sav.WebApp.Services
 
                 var gamesResult = await steamService.TryUpdateGamesAsync(steamId);
                 report.GamesResult = gamesResult.ToString();
+                report.GamesSource = steamService.LastGamesSource;
+                report.GamesCount = steamService.LastGamesCount;
+                report.GamesError = steamService.LastGamesError;
                 if (gamesResult != GamesUpdateResult.Success)
                 {
                     _logger.LogWarning("Web library refresh skipped for {SteamId}, game list result {Result}", steamId, gamesResult);
@@ -141,6 +144,14 @@ namespace Sav.WebApp.Services
             public string? ProfileResult { get; set; }
 
             public string? GamesResult { get; set; }
+
+            /// <summary>"webapi" or "xml": where the game list came from.</summary>
+            public string? GamesSource { get; set; }
+
+            public int GamesCount { get; set; }
+
+            /// <summary>Game-list failure detail when the source could not deliver.</summary>
+            public string? GamesError { get; set; }
 
             public int QueuedCount { get; set; }
 

@@ -41,6 +41,12 @@ namespace Sav.Common.Services
 
         public event AchievementProgressUpdatedDelegate OnAchievementProgressUpdated;
 
+        public string? LastGamesSource { get; private set; }
+
+        public int LastGamesCount { get; private set; }
+
+        public string? LastGamesError { get; private set; }
+
         private bool _refreshRequired;
         private HttpClient _httpClient;
 
@@ -114,6 +120,7 @@ namespace Sav.Common.Services
 
                 if (ownedGames.Any())
                 {
+                    LastGamesSource = "webapi";
                     games = _mapper.Map<List<GameEntity>>(ownedGames);
                     userGames = _mapper.MapMultiple<List<UserGameEntity>>(ownedGames, currentUser);
                 }
@@ -123,10 +130,15 @@ namespace Sav.Common.Services
 
                     if (response.InnerText == XmlProfileError || string.IsNullOrEmpty(response.InnerText))
                     {
+                        LastGamesSource = null;
+                        LastGamesError = string.IsNullOrWhiteSpace(steamApiKey)
+                            ? "No Steam Web API key is configured and the community game feed returned nothing."
+                            : "The Steam Web API returned no games and the community game feed returned nothing.";
                         Log.Logger.Warning("The game list could not be retrieved for {SteamId}", steamID);
                         return string.IsNullOrWhiteSpace(steamApiKey) ? GamesUpdateResult.MissingApiKey : GamesUpdateResult.Failed;
                     }
 
+                    LastGamesSource = "xml";
                     var serializer = new XmlSerializer(typeof(GamesList));
                     using (XmlReader reader = new XmlNodeReader(response))
                     {
@@ -151,14 +163,19 @@ namespace Sav.Common.Services
 
                 if (games.Count == 0)
                 {
+                    LastGamesError = "No games were returned for this profile.";
                     Log.Logger.Warning("No games were returned for {SteamId}", steamID);
                     return GamesUpdateResult.Failed;
                 }
 
+                LastGamesCount = games.Count;
+                LastGamesError = null;
                 return GamesUpdateResult.Success;
             }
             catch (Exception e)
             {
+                LastGamesSource = null;
+                LastGamesError = $"{e.GetType().Name}: {e.Message}";
                 Log.Logger.Error(e, "Failed to update the game list for {SteamId}", steamID);
                 return GamesUpdateResult.Failed;
             }

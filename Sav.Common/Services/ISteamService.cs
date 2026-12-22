@@ -23,6 +23,15 @@ namespace Sav.Common.Services
     {
         public event AchievementProgressUpdatedDelegate OnAchievementProgressUpdated;
 
+        /// <summary>Where the last game-list refresh read from: "webapi", "xml", or null when it failed.</summary>
+        string? LastGamesSource { get; }
+
+        /// <summary>Games returned by the last game-list refresh.</summary>
+        int LastGamesCount { get; }
+
+        /// <summary>Failure detail of the last game-list refresh, when it did not succeed.</summary>
+        string? LastGamesError { get; }
+
         public void ReportAchievementsProgress(int totalGames, int currentGameCount, string lastGameName);
 
         public void AchievementsDataChanged();
