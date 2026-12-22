@@ -32,6 +32,12 @@ namespace Sav.Common.Services
         /// <summary>Failure detail of the last game-list refresh, when it did not succeed.</summary>
         string? LastGamesError { get; }
 
+        /// <summary>Refreshed games that carried a last-played date.</summary>
+        int LastGamesWithPlayDates { get; }
+
+        /// <summary>Newest last-played date the last refresh received from Steam.</summary>
+        DateTime? LastGamesMaxPlayedAt { get; }
+
         public void ReportAchievementsProgress(int totalGames, int currentGameCount, string lastGameName);
 
         public void AchievementsDataChanged();

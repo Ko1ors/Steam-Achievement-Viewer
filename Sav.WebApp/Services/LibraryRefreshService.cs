@@ -98,6 +98,8 @@ namespace Sav.WebApp.Services
                 report.GamesSource = steamService.LastGamesSource;
                 report.GamesCount = steamService.LastGamesCount;
                 report.GamesError = steamService.LastGamesError;
+                report.GamesWithPlayDates = steamService.LastGamesWithPlayDates;
+                report.GamesMaxPlayedAt = steamService.LastGamesMaxPlayedAt;
                 if (gamesResult != GamesUpdateResult.Success)
                 {
                     _logger.LogWarning("Web library refresh skipped for {SteamId}, game list result {Result}", steamId, gamesResult);
@@ -152,6 +154,12 @@ namespace Sav.WebApp.Services
 
             /// <summary>Game-list failure detail when the source could not deliver.</summary>
             public string? GamesError { get; set; }
+
+            /// <summary>Games that carried a play date in the refreshed list.</summary>
+            public int GamesWithPlayDates { get; set; }
+
+            /// <summary>Newest play date Steam returned in the refreshed list.</summary>
+            public DateTime? GamesMaxPlayedAt { get; set; }
 
             public int QueuedCount { get; set; }
 

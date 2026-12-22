@@ -47,6 +47,10 @@ namespace Sav.Common.Services
 
         public string? LastGamesError { get; private set; }
 
+        public int LastGamesWithPlayDates { get; private set; }
+
+        public DateTime? LastGamesMaxPlayedAt { get; private set; }
+
         private bool _refreshRequired;
         private HttpClient _httpClient;
 
@@ -170,6 +174,11 @@ namespace Sav.Common.Services
 
                 LastGamesCount = games.Count;
                 LastGamesError = null;
+                var freshlyPlayed = userGames.Where(ug => ug.LastPlayedAt != null).ToList();
+                LastGamesWithPlayDates = freshlyPlayed.Count;
+                LastGamesMaxPlayedAt = freshlyPlayed.Count == 0
+                    ? null
+                    : freshlyPlayed.Max(ug => ug.LastPlayedAt);
                 return GamesUpdateResult.Success;
             }
             catch (Exception e)
