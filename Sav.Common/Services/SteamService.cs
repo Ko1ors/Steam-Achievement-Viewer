@@ -214,9 +214,11 @@ namespace Sav.Common.Services
                 existing.HoursLast2Weeks = refreshed.HoursLast2Weeks;
                 existing.LastPlayedAt = refreshed.LastPlayedAt ?? existing.LastPlayedAt;
 
-                // Steam no longer returns a last-played timestamp for every owned game, so growth in
-                // recorded playtime is the reliable sign that a game was played since this refresh.
-                if (PlayedSinceLastRefresh(previousHours, refreshed.HoursOnRecord))
+                // Steam no longer returns a last-played timestamp for every owned game. Growing
+                // playtime, or any playtime in the last two weeks, is the reliable sign that the game
+                // was played; without it a played game would never be re-synced.
+                if (PlayedSinceLastRefresh(previousHours, refreshed.HoursOnRecord)
+                    || PlayedInLastTwoWeeks(refreshed.HoursLast2Weeks))
                 {
                     existing.LastPlayedAt = DateTime.Now;
                     playedSinceRefresh++;
@@ -248,6 +250,19 @@ namespace Sav.Common.Services
                 return current > 0;
 
             return current > previous;
+        }
+
+        /// <summary>
+        /// Whether the game recorded any playtime in the last two weeks. Steam reports this even when
+        /// it withholds the exact last-played timestamp.
+        /// </summary>
+        public static bool PlayedInLastTwoWeeks(string? twoWeekHours)
+        {
+            if (string.IsNullOrWhiteSpace(twoWeekHours))
+                return false;
+
+            return double.TryParse(twoWeekHours, NumberStyles.Float, CultureInfo.InvariantCulture, out var hours)
+                && hours > 0;
         }
 
         public async Task<bool> UpdateProfileAsync(string steamID)

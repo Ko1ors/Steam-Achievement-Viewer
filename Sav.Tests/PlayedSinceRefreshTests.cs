@@ -39,6 +39,15 @@ public class PlayedSinceRefreshTests
         Assert.False(SteamService.PlayedSinceLastRefresh("5", null));
     }
 
+    [Fact]
+    public void TwoWeekPlaytime_CountsAsPlayedRecently()
+    {
+        Assert.True(SteamService.PlayedInLastTwoWeeks("5.9"));
+        Assert.False(SteamService.PlayedInLastTwoWeeks("0"));
+        Assert.False(SteamService.PlayedInLastTwoWeeks(null));
+        Assert.False(SteamService.PlayedInLastTwoWeeks("   "));
+    }
+
     private static UserGameEntity ExistingGame(string hours) => new()
     {
         UserId = "76561198000000003",
