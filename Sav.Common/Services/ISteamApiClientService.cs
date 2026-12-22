@@ -11,6 +11,9 @@ namespace Sav.Common.Services
         /// </summary>
         public Task<PlayerSummary?> GetPlayerSummaryAsync(string steamId, string steamApiKey);
 
+        /// <summary>First few hundred characters of the last owned-games response, for diagnosis.</summary>
+        string? LastOwnedGamesSample { get; }
+
         public Task<string> SendGetRequest(string requestUrl, CancellationToken cancellationToken);
     }
 }

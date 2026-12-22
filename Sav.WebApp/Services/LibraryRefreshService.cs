@@ -100,6 +100,7 @@ namespace Sav.WebApp.Services
                 report.GamesError = steamService.LastGamesError;
                 report.GamesWithPlayDates = steamService.LastGamesWithPlayDates;
                 report.GamesMaxPlayedAt = steamService.LastGamesMaxPlayedAt;
+                report.GamesSample = scope.ServiceProvider.GetRequiredService<ISteamApiClientService>().LastOwnedGamesSample;
                 if (gamesResult != GamesUpdateResult.Success)
                 {
                     _logger.LogWarning("Web library refresh skipped for {SteamId}, game list result {Result}", steamId, gamesResult);
@@ -160,6 +161,9 @@ namespace Sav.WebApp.Services
 
             /// <summary>Newest play date Steam returned in the refreshed list.</summary>
             public DateTime? GamesMaxPlayedAt { get; set; }
+
+            /// <summary>First 300 characters of the raw owned-games response, for diagnosis.</summary>
+            public string? GamesSample { get; set; }
 
             public int QueuedCount { get; set; }
 

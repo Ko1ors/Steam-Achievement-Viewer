@@ -178,6 +178,8 @@ public class SteamProfileFallbackTests : IDisposable
 
         public Task<string> SendGetRequest(string requestUrl) => Task.FromResult(string.Empty);
 
+        public string? LastOwnedGamesSample => null;
+
         public Task<string> SendGetRequest(string requestUrl, CancellationToken cancellationToken) =>
             Task.FromResult(string.Empty);
     }

@@ -490,6 +490,8 @@ public class UserEntityRepositoryTests : IDisposable
         public Task<PlayerSummary?> GetPlayerSummaryAsync(string steamId, string steamApiKey) =>
             Task.FromResult<PlayerSummary?>(null);
 
+        public string? LastOwnedGamesSample => null;
+
         public Task<string> SendGetRequest(string requestUrl) => SendGetRequest(requestUrl, CancellationToken.None);
 
         public async Task<string> SendGetRequest(string requestUrl, CancellationToken cancellationToken)

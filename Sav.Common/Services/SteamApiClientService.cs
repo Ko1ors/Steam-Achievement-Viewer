@@ -13,6 +13,9 @@ namespace Sav.Common.Services
         public static readonly string SteamApiGetPlayerSummaries = "/ISteamUser/GetPlayerSummaries/v0002/?key={0}&steamids={1}&format=json";
         private static string ApiKeyParameterPattern = @"(?<=\bkey=)[^&]*";
 
+        /// <summary>First few hundred characters of the last owned-games response, for diagnosis.</summary>
+        public string? LastOwnedGamesSample { get; private set; }
+
 
         public async Task<IEnumerable<Game>> GetOwnedGamesAsync(string steamId, string steamApiKey)
         {
@@ -26,9 +29,12 @@ namespace Sav.Common.Services
 
                 var response = JsonConvert.DeserializeObject<GetOwnedGamesResponse>(responseString);
 
+                // Keep a short raw sample: a response without play dates would otherwise look like a
+                // successfully refreshed library while every report stays stale.
+                LastOwnedGamesSample = responseString.Length > 300 ? responseString.Substring(0, 300) : responseString;
+
                 if (response.Response == null)
                     return defaultResult;
-
                 foreach (var game in response.Response.Games)
                 {
                     game.HoursOnRecord = FormatHours(game.PlaytimeForeverMinutes);
