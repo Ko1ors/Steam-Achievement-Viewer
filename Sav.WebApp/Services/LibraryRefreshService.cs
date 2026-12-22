@@ -106,6 +106,7 @@ namespace Sav.WebApp.Services
 
                 var repository = scope.ServiceProvider.GetRequiredService<IUserEntityRepository>();
                 var queue = scope.ServiceProvider.GetRequiredService<IQueueService<UserGameEntity>>();
+                report.MaxLastPlayedAt = repository.GetMaxLastPlayedAt(steamId);
                 var toQueue = repository.GetPlayedSinceSyncToQueue(steamId, AchievementsResyncInterval).ToList();
                 report.QueuedCount = toQueue.Count;
                 if (toQueue.Count > 0)
@@ -142,6 +143,9 @@ namespace Sav.WebApp.Services
             public string? GamesResult { get; set; }
 
             public int QueuedCount { get; set; }
+
+            /// <summary>Newest play date in the database after the game-list refresh.</summary>
+            public DateTime? MaxLastPlayedAt { get; set; }
 
             public string? Error { get; set; }
         }

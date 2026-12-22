@@ -103,24 +103,30 @@ namespace Sav.Common.Services
                 List<UserGameEntity> userGames;
 
                 var currentUser = _userRepository.GetByKeys(steamID);
-                var response = await _xmlClient.SendGetRequest($"https://steamcommunity.com/profiles/{steamID}/games?tab=all&xml={GetRandomParameter()}");
 
-                // Steam no longer serves the public games XML feed, so fall back to the Steam Web API.
-                if (response.InnerText == XmlProfileError || string.IsNullOrEmpty(response.InnerText))
+                // The public games XML feed no longer serves play dates (and now redirects), so the
+                // Web API is the primary source: it carries last-played, which the refresh queue and
+                // the recently-played reports depend on. The XML stays only as a no-key fallback.
+                var steamApiKey = _settingsService.Get().SteamApiKey;
+                var ownedGames = string.IsNullOrWhiteSpace(steamApiKey)
+                    ? Enumerable.Empty<Game>()
+                    : await _steamApiClientService.GetOwnedGamesAsync(steamID, steamApiKey);
+
+                if (ownedGames.Any())
                 {
-                    var steamApiKey = _settingsService.Get().SteamApiKey;
-                    if (string.IsNullOrWhiteSpace(steamApiKey))
-                    {
-                        Log.Logger.Warning("Steam Web API key is not set, the game list cannot be retrieved for {SteamId}", steamID);
-                        return GamesUpdateResult.MissingApiKey;
-                    }
-
-                    var ownedGames = await _steamApiClientService.GetOwnedGamesAsync(steamID, steamApiKey);
                     games = _mapper.Map<List<GameEntity>>(ownedGames);
                     userGames = _mapper.MapMultiple<List<UserGameEntity>>(ownedGames, currentUser);
                 }
                 else
                 {
+                    var response = await _xmlClient.SendGetRequest($"https://steamcommunity.com/profiles/{steamID}/games?tab=all&xml={GetRandomParameter()}");
+
+                    if (response.InnerText == XmlProfileError || string.IsNullOrEmpty(response.InnerText))
+                    {
+                        Log.Logger.Warning("The game list could not be retrieved for {SteamId}", steamID);
+                        return string.IsNullOrWhiteSpace(steamApiKey) ? GamesUpdateResult.MissingApiKey : GamesUpdateResult.Failed;
+                    }
+
                     var serializer = new XmlSerializer(typeof(GamesList));
                     using (XmlReader reader = new XmlNodeReader(response))
                     {

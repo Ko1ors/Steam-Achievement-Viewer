@@ -63,6 +63,16 @@ namespace Sav.Common.Repositories
             return lastSynced is null ? null : DateTime.SpecifyKind(lastSynced.Value, DateTimeKind.Local);
         }
 
+        public DateTime? GetMaxLastPlayedAt(string userId)
+        {
+            var lastPlayed = _context.UserGames
+                .AsNoTracking()
+                .Where(ug => ug.UserId == userId && ug.LastPlayedAt != null)
+                .Max(ug => ug.LastPlayedAt);
+
+            return lastPlayed is null ? null : DateTime.SpecifyKind(lastPlayed.Value, DateTimeKind.Local);
+        }
+
         private IQueryable<UserGameEntity> GamesAwaitingSync(string userId) => _context.UserGames.AsNoTracking()
             .Where(g => g.UserId == userId && !string.IsNullOrEmpty(g.StatsLink))
             .Where(g => g.SyncStatus == GameSyncStatus.Failed || g.SyncStatus == GameSyncStatus.NotSynced);

@@ -18,6 +18,9 @@ namespace Sav.Common.Interfaces
 
         DateTime? GetUserLastSyncedAt(string userId);
 
+        /// <summary>Newest recorded play date, used to prove a game-list refresh reached the database.</summary>
+        DateTime? GetMaxLastPlayedAt(string userId);
+
         Task<GameSyncStatusPageDto> GetGameSyncStatusAsync(string userId, int page, int count, string? search, string? status);
 
         void SetGameSyncStatus(string userId, string appId, GameSyncStatus status, string? error);
