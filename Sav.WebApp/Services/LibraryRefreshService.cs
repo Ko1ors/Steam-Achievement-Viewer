@@ -73,11 +73,11 @@ namespace Sav.WebApp.Services
                 var profileResult = await steamService.TryUpdateProfileAsync(steamId);
                 if (profileResult != ProfileUpdateResult.Success)
                 {
-                    _logger.LogWarning("Web library refresh skipped for {SteamId}, profile result {Result}", steamId, profileResult);
-                    // A private or missing profile is not transient: visits must not keep asking Steam.
+                    // A stale profile must not stop the refresh: the game list and the played-since
+                    // queue do not depend on it, and losing them is what keeps recent games hidden.
+                    _logger.LogWarning("Profile refresh for {SteamId} returned {Result}, continuing with the game list", steamId, profileResult);
                     if (profileResult == ProfileUpdateResult.Failed)
                         _throttle.ReleaseAfterFailure(steamId, DateTime.UtcNow);
-                    return;
                 }
 
                 var gamesResult = await steamService.TryUpdateGamesAsync(steamId);

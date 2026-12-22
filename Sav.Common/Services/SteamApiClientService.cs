@@ -10,6 +10,7 @@ namespace Sav.Common.Services
     {
         public static readonly string SteamApiBaseUrl = "https://api.steampowered.com";
         public static readonly string SteamApiGetOwnedGames = "/IPlayerService/GetOwnedGames/v0001/?key={0}&steamid={1}&format=json&include_appinfo=1&include_played_free_games=1&skip_unvetted_apps=0&format=json";
+        public static readonly string SteamApiGetPlayerSummaries = "/ISteamUser/GetPlayerSummaries/v0002/?key={0}&steamids={1}&format=json";
         private static string ApiKeyParameterPattern = @"(?<=\bkey=)[^&]*";
 
 
@@ -51,8 +52,30 @@ namespace Sav.Common.Services
             }
         }
 
-        private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
+        /// <summary>
+        /// Reads the public profile of one account from the Steam Web API. The community XML feed
+        /// is throttled or blocked for some hosts, so this keeps a profile refresh possible.
+        /// </summary>
+        public async Task<PlayerSummary?> GetPlayerSummaryAsync(string steamId, string steamApiKey)
+        {
+            try
+            {
+                var requestUrl = string.Format(SteamApiGetPlayerSummaries, steamApiKey, steamId);
+                var responseString = await SendGetRequest(SteamApiBaseUrl + requestUrl);
+                if (string.IsNullOrWhiteSpace(responseString))
+                    return null;
 
+                var response = JsonConvert.DeserializeObject<GetPlayerSummariesResponse>(responseString);
+                return response?.Response?.Players?.FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+                Log.Logger.Error(ex, "Failed to get the player summary for {SteamId}", steamId);
+                return null;
+            }
+        }
+
+        private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
         public Task<string> SendGetRequest(string requestUrl) => SendGetRequest(requestUrl, CancellationToken.None);
 
         public async Task<string> SendGetRequest(string requestUrl, CancellationToken cancellationToken)

@@ -6,6 +6,11 @@ namespace Sav.Common.Services
     {
         public Task<IEnumerable<Game>> GetOwnedGamesAsync(string steamId, string steamApiKey);
 
+        /// <summary>
+        /// Public profile fields of one account. Used when the community XML feed is unavailable.
+        /// </summary>
+        public Task<PlayerSummary?> GetPlayerSummaryAsync(string steamId, string steamApiKey);
+
         public Task<string> SendGetRequest(string requestUrl, CancellationToken cancellationToken);
     }
 }

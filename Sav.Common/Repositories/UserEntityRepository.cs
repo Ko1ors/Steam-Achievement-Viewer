@@ -50,12 +50,17 @@ namespace Sav.Common.Repositories
         public DateTime? GetUserLastSyncedAt(string userId)
         {
             Log.Logger.Information("Getting last sync time for user {UserId}", userId);
-            return _context.UserGames
+            var lastSynced = _context.UserGames
                 .AsNoTracking()
                 .Where(ug => ug.UserId == userId && ug.LastSyncedAt != null)
                 .OrderByDescending(ug => ug.LastSyncedAt)
                 .Select(ug => ug.LastSyncedAt)
                 .FirstOrDefault();
+
+            // SQLite hands the value back without a kind. It was written with DateTime.Now on this
+            // host, so marking it local makes the JSON carry an offset and the browser show the
+            // real age instead of treating the timestamp as the visitor's own local time.
+            return lastSynced is null ? null : DateTime.SpecifyKind(lastSynced.Value, DateTimeKind.Local);
         }
 
         private IQueryable<UserGameEntity> GamesAwaitingSync(string userId) => _context.UserGames.AsNoTracking()

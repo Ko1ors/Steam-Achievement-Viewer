@@ -195,7 +195,11 @@ namespace Sav.Common.Services
                 if (response.InnerText == XmlProfileError)
                     return ProfileUpdateResult.NotFound;
                 if (string.IsNullOrEmpty(response.InnerText))
-                    return ProfileUpdateResult.Failed;
+                {
+                    // Steam throttles or blocks the community XML for some hosts. The Web API serves
+                    // the same public fields, so the profile refresh falls back instead of failing.
+                    return await TryUpdateProfileFromApiAsync(steamID);
+                }
 
                 Profile profile;
                 XmlSerializer serializer = new XmlSerializer(typeof(Profile));
@@ -222,9 +226,81 @@ namespace Sav.Common.Services
             catch (Exception e)
             {
                 Log.Logger.Error(e, "Failed to update the profile {SteamID}", steamID);
+                return await TryUpdateProfileFromApiAsync(steamID);
+            }
+        }
+
+        /// <summary>
+        /// Fallback profile refresh through <c>ISteamUser/GetPlayerSummaries</c>. Only the fields the
+        /// API exposes are replaced; everything the community XML provides (frame, summary, ban
+        /// state) keeps its stored value.
+        /// </summary>
+        private async Task<ProfileUpdateResult> TryUpdateProfileFromApiAsync(string steamID)
+        {
+            try
+            {
+                var steamApiKey = _settingsService.Get().SteamApiKey;
+                if (string.IsNullOrWhiteSpace(steamApiKey))
+                {
+                    Log.Logger.Warning("Steam Web API key is not set, the profile cannot be refreshed for {SteamId}", steamID);
+                    return ProfileUpdateResult.Failed;
+                }
+
+                var summary = await _steamApiClientService.GetPlayerSummaryAsync(steamID, steamApiKey);
+                if (summary is null)
+                    return ProfileUpdateResult.Failed;
+
+                if (summary.CommunityVisibilityState == 1)
+                    return ProfileUpdateResult.Private;
+
+                var user = _userRepository.GetByKeys(steamID) ?? new UserEntity
+                {
+                    SteamID64 = steamID,
+                    StateMessage = string.Empty,
+                    TradeBanState = string.Empty,
+                    CustomURL = string.Empty,
+                };
+
+                if (!string.IsNullOrWhiteSpace(summary.PersonaName))
+                    user.SteamID = summary.PersonaName;
+
+                user.OnlineState = MapPersonaState(summary.PersonaState);
+                user.PrivacyState = summary.CommunityVisibilityState == 3 ? "public" : "friendsonly";
+                user.VisibilityState = summary.CommunityVisibilityState;
+
+                if (!string.IsNullOrWhiteSpace(summary.Avatar))
+                    user.AvatarIcon = summary.Avatar;
+                if (!string.IsNullOrWhiteSpace(summary.AvatarMedium))
+                    user.AvatarMedium = summary.AvatarMedium;
+                if (!string.IsNullOrWhiteSpace(summary.AvatarFull))
+                    user.AvatarFull = summary.AvatarFull;
+                if (summary.TimeCreated is { } created)
+                    user.MemberSince = DateTimeOffset.FromUnixTimeSeconds(created).LocalDateTime;
+                if (string.IsNullOrWhiteSpace(user.Location) && !string.IsNullOrWhiteSpace(summary.CountryCode))
+                    user.Location = summary.CountryCode;
+
+                _userRepository.AddOrUpdate(user);
+
+                _currentUserService.SetCurrentUser(steamID);
+                return ProfileUpdateResult.Success;
+            }
+            catch (Exception e)
+            {
+                Log.Logger.Error(e, "Failed to update the profile {SteamID} through the Steam Web API", steamID);
                 return ProfileUpdateResult.Failed;
             }
         }
+
+        private static string MapPersonaState(int personaState) => personaState switch
+        {
+            1 => "online",
+            2 => "busy",
+            3 => "away",
+            4 => "snooze",
+            5 => "trade",
+            6 => "play",
+            _ => "offline",
+        };
 
         private async Task<AvatarModel> GetDataFromSteamProfileAsync(string steamID)
         {
