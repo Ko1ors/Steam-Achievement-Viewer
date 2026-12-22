@@ -35,6 +35,9 @@ namespace Sav.Common.Services
         /// <summary>Refreshed games that carried a last-played date.</summary>
         int LastGamesWithPlayDates { get; }
 
+        /// <summary>Games whose recorded playtime grew during the last game-list refresh.</summary>
+        int LastGamesPlayedSinceRefresh { get; }
+
         /// <summary>Newest last-played date the last refresh received from Steam.</summary>
         DateTime? LastGamesMaxPlayedAt { get; }
 

@@ -12,6 +12,7 @@ using SteamAchievementViewer.Models;
 using SteamAchievementViewer.Models.SteamApi;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -48,6 +49,9 @@ namespace Sav.Common.Services
         public string? LastGamesError { get; private set; }
 
         public int LastGamesWithPlayDates { get; private set; }
+
+        /// <summary>Games whose recorded playtime grew during the last game-list refresh.</summary>
+        public int LastGamesPlayedSinceRefresh { get; private set; }
 
         public DateTime? LastGamesMaxPlayedAt { get; private set; }
 
@@ -194,6 +198,7 @@ namespace Sav.Common.Services
         {
             var existingGames = _userGameRepository.Get(ug => ug.UserId == steamId).ToDictionary(ug => ug.AppID);
             var newGames = new List<UserGameEntity>();
+            var playedSinceRefresh = 0;
 
             foreach (var refreshed in refreshedGames)
             {
@@ -203,15 +208,46 @@ namespace Sav.Common.Services
                     continue;
                 }
 
+                var previousHours = existing.HoursOnRecord;
                 existing.StatsLink = refreshed.StatsLink;
                 existing.HoursOnRecord = refreshed.HoursOnRecord;
                 existing.HoursLast2Weeks = refreshed.HoursLast2Weeks;
                 existing.LastPlayedAt = refreshed.LastPlayedAt ?? existing.LastPlayedAt;
+
+                // Steam no longer returns a last-played timestamp for every owned game, so growth in
+                // recorded playtime is the reliable sign that a game was played since this refresh.
+                if (PlayedSinceLastRefresh(previousHours, refreshed.HoursOnRecord))
+                {
+                    existing.LastPlayedAt = DateTime.Now;
+                    playedSinceRefresh++;
+                }
+
                 existing.Updated = DateTime.Now;
             }
 
             await _userGameRepository.AddOrUpdateRangeAsync(newGames);
             await _userGameRepository.SaveChangesAsync();
+
+            LastGamesPlayedSinceRefresh = playedSinceRefresh;
+        }
+
+        /// <summary>
+        /// Whether recorded playtime grew between two refreshes. Steam's owned-games response can omit
+        /// the last-played timestamp entirely, and without this a played game would never be re-synced.
+        /// </summary>
+        public static bool PlayedSinceLastRefresh(string? previousHours, string? currentHours)
+        {
+            if (string.IsNullOrWhiteSpace(currentHours))
+                return false;
+
+            if (!double.TryParse(currentHours, NumberStyles.Float, CultureInfo.InvariantCulture, out var current))
+                return false;
+
+            if (string.IsNullOrWhiteSpace(previousHours)
+                || !double.TryParse(previousHours, NumberStyles.Float, CultureInfo.InvariantCulture, out var previous))
+                return current > 0;
+
+            return current > previous;
         }
 
         public async Task<bool> UpdateProfileAsync(string steamID)

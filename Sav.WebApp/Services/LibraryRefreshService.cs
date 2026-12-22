@@ -99,6 +99,7 @@ namespace Sav.WebApp.Services
                 report.GamesCount = steamService.LastGamesCount;
                 report.GamesError = steamService.LastGamesError;
                 report.GamesWithPlayDates = steamService.LastGamesWithPlayDates;
+                report.GamesPlayedSinceRefresh = steamService.LastGamesPlayedSinceRefresh;
                 report.GamesMaxPlayedAt = steamService.LastGamesMaxPlayedAt;
                 report.GamesSample = scope.ServiceProvider.GetRequiredService<ISteamApiClientService>().LastOwnedGamesSample;
                 if (gamesResult != GamesUpdateResult.Success)
@@ -158,6 +159,9 @@ namespace Sav.WebApp.Services
 
             /// <summary>Games that carried a play date in the refreshed list.</summary>
             public int GamesWithPlayDates { get; set; }
+
+            /// <summary>Games whose recorded playtime grew during the refresh.</summary>
+            public int GamesPlayedSinceRefresh { get; set; }
 
             /// <summary>Newest play date Steam returned in the refreshed list.</summary>
             public DateTime? GamesMaxPlayedAt { get; set; }
