@@ -63,6 +63,7 @@ namespace Sav.Common.Mapping
                 .ForMember(dest => dest.LastSyncAttemptedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.LastSyncError, opt => opt.Ignore())
                 .ForMember(dest => dest.LastPlayedAt, opt => opt.Ignore())
+                .ForMember(dest => dest.PlayDetectedAt, opt => opt.Ignore())
                 .ForSourceMember(src => src.AvatarFrame, opt => opt.DoNotValidate())
                 .ReverseMap();
 
@@ -82,6 +83,7 @@ namespace Sav.Common.Mapping
                 .ForMember(dest => dest.LastSyncedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.LastSyncAttemptedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.LastSyncError, opt => opt.Ignore())
+                .ForMember(dest => dest.PlayDetectedAt, opt => opt.Ignore())
                 .ForSourceMember(src => src.Achievements, opt => opt.DoNotValidate())
                 .ForSourceMember(src => src.LastPlayedUnixTime, opt => opt.DoNotValidate())
                 .ReverseMap();

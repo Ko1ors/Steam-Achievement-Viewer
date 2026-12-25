@@ -199,6 +199,7 @@ namespace Sav.Common.Services
             var existingGames = _userGameRepository.Get(ug => ug.UserId == steamId).ToDictionary(ug => ug.AppID);
             var newGames = new List<UserGameEntity>();
             var playedSinceRefresh = 0;
+            var detectedAt = DateTime.Now;
 
             foreach (var refreshed in refreshedGames)
             {
@@ -208,23 +209,8 @@ namespace Sav.Common.Services
                     continue;
                 }
 
-                var previousHours = existing.HoursOnRecord;
-                existing.StatsLink = refreshed.StatsLink;
-                existing.HoursOnRecord = refreshed.HoursOnRecord;
-                existing.HoursLast2Weeks = refreshed.HoursLast2Weeks;
-                existing.LastPlayedAt = refreshed.LastPlayedAt ?? existing.LastPlayedAt;
-
-                // Steam no longer returns a last-played timestamp for every owned game. Growing
-                // playtime, or any playtime in the last two weeks, is the reliable sign that the game
-                // was played; without it a played game would never be re-synced.
-                if (PlayedSinceLastRefresh(previousHours, refreshed.HoursOnRecord)
-                    || PlayedInLastTwoWeeks(refreshed.HoursLast2Weeks))
-                {
-                    existing.LastPlayedAt = DateTime.Now;
+                if (ApplyRefreshedPlayState(existing, refreshed, detectedAt))
                     playedSinceRefresh++;
-                }
-
-                existing.Updated = DateTime.Now;
             }
 
             await _userGameRepository.AddOrUpdateRangeAsync(newGames);
@@ -233,37 +219,39 @@ namespace Sav.Common.Services
             LastGamesPlayedSinceRefresh = playedSinceRefresh;
         }
 
-        /// <summary>
-        /// Whether recorded playtime grew between two refreshes. Steam's owned-games response can omit
-        /// the last-played timestamp entirely, and without this a played game would never be re-synced.
-        /// </summary>
-        public static bool PlayedSinceLastRefresh(string? previousHours, string? currentHours)
+        public static bool ApplyRefreshedPlayState(UserGameEntity existing, UserGameEntity refreshed, DateTime detectedAt)
         {
-            if (string.IsNullOrWhiteSpace(currentHours))
-                return false;
+            var previousHours = existing.HoursOnRecord;
+            var previousTwoWeeks = existing.HoursLast2Weeks;
 
-            if (!double.TryParse(currentHours, NumberStyles.Float, CultureInfo.InvariantCulture, out var current))
-                return false;
+            existing.StatsLink = refreshed.StatsLink;
+            existing.HoursOnRecord = refreshed.HoursOnRecord;
+            existing.HoursLast2Weeks = refreshed.HoursLast2Weeks;
+            if (refreshed.LastPlayedAt != null
+                && (existing.LastPlayedAt == null || refreshed.LastPlayedAt > existing.LastPlayedAt))
+                existing.LastPlayedAt = refreshed.LastPlayedAt;
 
-            if (string.IsNullOrWhiteSpace(previousHours)
-                || !double.TryParse(previousHours, NumberStyles.Float, CultureInfo.InvariantCulture, out var previous))
-                return current > 0;
+            var played = PlayedSinceLastRefresh(previousHours, refreshed.HoursOnRecord)
+                || TwoWeekPlaytimeGrew(previousTwoWeeks, refreshed.HoursLast2Weeks)
+                || PlayedInLastTwoWeeks(refreshed.HoursLast2Weeks);
 
-            return current > previous;
+            if (played)
+                existing.PlayDetectedAt = detectedAt;
+
+            existing.Updated = detectedAt;
+            return played;
         }
 
-        /// <summary>
-        /// Whether the game recorded any playtime in the last two weeks. Steam reports this even when
-        /// it withholds the exact last-played timestamp.
-        /// </summary>
-        public static bool PlayedInLastTwoWeeks(string? twoWeekHours)
-        {
-            if (string.IsNullOrWhiteSpace(twoWeekHours))
-                return false;
+        public static bool PlayedSinceLastRefresh(string? previousHours, string? currentHours) =>
+            PlaytimeHours.TryParse(previousHours, out var previous)
+            && PlaytimeHours.TryParse(currentHours, out var current)
+            && current > previous;
 
-            return double.TryParse(twoWeekHours, NumberStyles.Float, CultureInfo.InvariantCulture, out var hours)
-                && hours > 0;
-        }
+        public static bool TwoWeekPlaytimeGrew(string? previousTwoWeeks, string? currentTwoWeeks) =>
+            PlaytimeHours.TwoWeekPlaytimeGrew(previousTwoWeeks, currentTwoWeeks);
+
+        public static bool PlayedInLastTwoWeeks(string? twoWeekHours) =>
+            PlaytimeHours.PlayedInLastTwoWeeks(twoWeekHours);
 
         public async Task<bool> UpdateProfileAsync(string steamID)
         {

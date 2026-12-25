@@ -9,6 +9,8 @@ namespace Sav.Common.Services
 {
     public class GameAchievementsService : IGameAchievementsService
     {
+        private static readonly TimeSpan RecentlyPlayedWindow = TimeSpan.FromDays(14);
+
         private readonly ISteamService _steamService;
         private readonly IUserEntityRepository _userRepository;
         private readonly IMapper _mapper;
@@ -78,6 +80,11 @@ namespace Sav.Common.Services
         public async Task<PagedResult<CompletedGameComposite>> GetPagedCompletedGamesAsync(string? steamId, int take = 25, int skip = 0)
         {
             return await _userRepository.GetPagedUserCompletedGamesAsync(ResolveSteamId(steamId), take, skip);
+        }
+
+        public IReadOnlyList<RecentlyPlayedGame> GetRecentlyPlayedGames(string? steamId, int take = 6)
+        {
+            return _userRepository.GetUserRecentlyPlayedGames(ResolveSteamId(steamId), take, RecentlyPlayedWindow);
         }
 
         public Task<AchievementsPage> GetAchievementsPageAsync(string? steamId, AchievementsQuery query)

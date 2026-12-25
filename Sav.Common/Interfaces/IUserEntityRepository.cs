@@ -45,6 +45,8 @@ namespace Sav.Common.Interfaces
 
         IEnumerable<CompletionGameComposite> GetUserEasiestGamesToComplete(string userId, int page, int count);
 
+        IReadOnlyList<RecentlyPlayedGame> GetUserRecentlyPlayedGames(string userId, int take, TimeSpan recentlyPlayedWindow);
+
         Task<PagedResult<CompletionGameComposite>> GetPagedUserEasiestGamesToCompleteAsync(string userId, int page, int count);
 
         Task<PagedResult<CompletedGameComposite>> GetPagedUserCompletedGamesAsync(string userId, int take, int skip);

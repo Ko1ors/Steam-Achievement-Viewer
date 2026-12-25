@@ -11,6 +11,7 @@ import { SyncProgress } from "@/models/API/SyncProgress";
 import { UserProfile } from "@/models/API/UserProfile";
 import { UserSettings } from "@/models/API/UserSettings";
 import type { AchievementGameOption, AchievementsPage, AchievementsQueryParams } from "@/models/API/AchievementsPage";
+import type { RecentlyPlayedGame } from "@/models/API/RecentlyPlayedGame";
 import { BuildInfo } from "@/models/API/BuildInfo";
 import { notifyError } from "@/helpers/notifications";
 import { useSteamIdentityStore } from "@/stores/steamIdentity";
@@ -57,6 +58,11 @@ export const getClosestAchievementsAsync = async function(steamId?: string, take
 
 export const getEasiestGamesToCompleteAsync = async function(steamId?: string, page: number = 1, count: number = 25) : Promise<Response<PagedResult<CompletionGameComposite>>> {
     const response = await getAsync<PagedResult<CompletionGameComposite>>(apiUrl + "/games/GetPagedEasiestGamesToComplete" + toQueryString({ steamId, page, count }));
+    return response;
+}
+
+export const getRecentlyPlayedGamesAsync = async function(steamId?: string, take: number = 6, silent: boolean = false) : Promise<Response<RecentlyPlayedGame[]>> {
+    const response = await getAsync<RecentlyPlayedGame[]>(apiUrl + "/games/GetRecentlyPlayedGames" + toQueryString({ steamId, take }), { silent });
     return response;
 }
 

@@ -93,6 +93,73 @@
             </section>
 
             <div class="panels">
+                <section class="panel panel--full">
+                    <header class="panel-head">
+                        <div>
+                            <h2 class="panel-title">
+                                <i class="pi pi-play" aria-hidden="true"></i>Continue playing
+                            </h2>
+                            <p class="panel-subtitle">Recently played games with their next goals</p>
+                        </div>
+                    </header>
+
+                    <div v-if="highlightsLoading && !recentlyPlayed.length" class="continue-grid" aria-hidden="true">
+                        <div v-for="n in RECENTLY_PLAYED_LIMIT" :key="n" class="continue-card skeleton"></div>
+                    </div>
+
+                    <div v-else-if="recentlyPlayed.length" class="continue-grid">
+                        <article v-for="game in recentlyPlayed" :key="game.appID" class="continue-card">
+                            <div class="continue-cover">
+                                <GameCoverImage
+                                    :sources="[gameCoverUrl(game.appID), game.logo, game.gameLogoSmall, game.gameIcon]"
+                                    :alt="game.name">
+                                    <template #fallback>
+                                        <span class="continue-cover-fallback">
+                                            <i class="pi pi-desktop" aria-hidden="true"></i>
+                                        </span>
+                                    </template>
+                                </GameCoverImage>
+                                <span class="continue-played" :title="playDateTitle(game)">
+                                    <i class="pi pi-clock" aria-hidden="true"></i>{{ playDateLabel(game) }}
+                                </span>
+                            </div>
+
+                            <div class="continue-body">
+                                <div class="continue-head">
+                                    <a v-if="game.storeLink" :href="game.storeLink" target="_blank"
+                                        rel="noopener noreferrer" class="continue-name" :title="game.name">{{ game.name }}</a>
+                                    <p v-else class="continue-name">{{ game.name }}</p>
+                                    <p class="continue-progress" v-if="game.totalCount">
+                                        {{ game.earnedCount }} / {{ game.totalCount }} achievements
+                                    </p>
+                                </div>
+
+                                <ul v-if="game.nextAchievements.length" class="continue-next-list">
+                                    <li v-for="next in game.nextAchievements" :key="next.apiname" class="continue-next"
+                                        :title="next.description">
+                                        <img :src="next.iconClosed" alt="" class="continue-next-icon" loading="lazy"
+                                            @error="hideBrokenImage" />
+                                        <div class="continue-next-body">
+                                            <p class="continue-next-name">{{ next.name }}</p>
+                                        </div>
+                                        <span class="continue-next-rate"
+                                            :title="'Global Steam unlock rate'">{{ formatPercent(next.percent) }}</span>
+                                    </li>
+                                </ul>
+                                <p v-else class="continue-none">
+                                    {{ game.totalCount ? 'Every achievement unlocked' : 'No achievements to track' }}
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <p v-else-if="highlightsLoading" class="panel-empty">Loading recent gamesâ€¦</p>
+                    <p v-else-if="highlightsError" class="panel-empty" role="alert">Could not load recently played games.</p>
+                    <p v-else class="panel-empty">
+                        Nothing played in the last two weeks. Start a game and it will show up here with its next goals.
+                    </p>
+                </section>
+
                 <section class="panel panel--wide">
                     <header class="panel-head">
                         <div>
@@ -259,10 +326,12 @@ import {
     getCompletedGamesAsync,
     getLatestAchievementsAsync,
     getRarestAchievementsAsync,
+    getRecentlyPlayedGamesAsync,
     gameCoverUrl,
 } from '@/api/api';
 import type { AchievementComposite } from '@/models/API/AchievementComposite';
 import type { CompletedGameComposite } from '@/models/API/CompletedGameComposite';
+import type { RecentlyPlayedGame } from '@/models/API/RecentlyPlayedGame';
 import { PageTypes } from '@/helpers/routing';
 
 const recentlyUnlockedLink = { path: PageTypes.RecentlyUnlocked };
@@ -274,6 +343,7 @@ const RECENT_ACHIEVEMENT_LIMIT = 6;
 const CLOSEST_ACHIEVEMENT_LIMIT = 5;
 const RAREST_ACHIEVEMENT_LIMIT = 5;
 const PERFECT_GAME_LIMIT = 4;
+const RECENTLY_PLAYED_LIMIT = 4;
 
 const currentUser = useCurrentUserStore();
 
@@ -405,6 +475,7 @@ const closestAchievements = ref<AchievementComposite[]>([]);
 const rarestAchievements = ref<AchievementComposite[]>([]);
 const perfectGames = ref<CompletedGameComposite[]>([]);
 const perfectGamesTotal = ref<number | null>(null);
+const recentlyPlayed = ref<RecentlyPlayedGame[]>([]);
 const highlightsLoading = ref(true);
 const highlightsLoaded = ref(false);
 const highlightsError = ref(false);
@@ -414,6 +485,30 @@ const hideBrokenImage = (event: Event) => {
     const image = event.target as HTMLImageElement | null;
     if (image)
         image.style.visibility = 'hidden';
+};
+
+const playDateLabel = (game: RecentlyPlayedGame) => {
+    switch (game.playDateSource) {
+        case 'Steam':
+            return game.lastPlayedAt ? `Played ${formatRelative(game.lastPlayedAt)}` : 'Played';
+        case 'TwoWeekPlaytime':
+            return 'Played in the last two weeks';
+        default:
+            return 'Played since the last refresh';
+    }
+};
+
+const playDateTitle = (game: RecentlyPlayedGame) => {
+    switch (game.playDateSource) {
+        case 'Steam':
+            return game.lastPlayedAt
+                ? `Steam's last-played time: ${new Date(game.lastPlayedAt).toLocaleString()}`
+                : 'Steam reported a play date';
+        case 'TwoWeekPlaytime':
+            return 'Steam reports playtime in the last two weeks, but no exact date';
+        default:
+            return 'Playtime grew since the last refresh; Steam reported no play date';
+    }
 };
 
 const loadHighlightsAsync = async () => {
@@ -428,11 +523,12 @@ const loadHighlightsAsync = async () => {
     highlightsError.value = false;
 
     try {
-        const [latest, closest, rarest, completed] = await Promise.all([
+        const [latest, closest, rarest, completed, played] = await Promise.all([
             getLatestAchievementsAsync(steamId, 1, RECENT_ACHIEVEMENT_LIMIT, true),
             getClosestAchievementsAsync(steamId, CLOSEST_ACHIEVEMENT_LIMIT, 0, true),
             getRarestAchievementsAsync(steamId, 1, RAREST_ACHIEVEMENT_LIMIT, true),
             getCompletedGamesAsync(steamId, PERFECT_GAME_LIMIT, 0, true),
+            getRecentlyPlayedGamesAsync(steamId, RECENTLY_PLAYED_LIMIT, true),
         ]);
 
         if (token !== loadToken || currentUser.steamId !== steamId)
@@ -452,7 +548,10 @@ const loadHighlightsAsync = async () => {
             perfectGamesTotal.value = completed.data.totalCount ?? 0;
         }
 
-        highlightsError.value = !(latest.success && closest.success && rarest.success && completed.success);
+        if (played.success && played.data)
+            recentlyPlayed.value = played.data;
+
+        highlightsError.value = !(latest.success && closest.success && rarest.success && completed.success && played.success);
         highlightsLoaded.value = true;
     } finally {
         if (token === loadToken)
@@ -467,6 +566,7 @@ const reloadAsync = async () => {
     rarestAchievements.value = [];
     perfectGames.value = [];
     perfectGamesTotal.value = null;
+    recentlyPlayed.value = [];
     highlightsLoaded.value = false;
     highlightsError.value = false;
     await loadHighlightsAsync();
@@ -974,6 +1074,10 @@ watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
     background-color: color-mix(in srgb, var(--sav-panel, #15161e) 72%, transparent);
 }
 
+.panel--full {
+    grid-column: 1 / -1;
+}
+
 .panel-head {
     display: flex;
     align-items: flex-start;
@@ -1194,6 +1298,173 @@ watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
     gap: 10px;
 }
 
+.continue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 10px;
+}
+
+.continue-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--sav-border, #282932) 70%, transparent);
+    border-radius: 8px;
+    background-color: rgba(16, 17, 22, 0.42);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+        border-color: rgba(165, 136, 255, 0.5);
+        background-color: rgba(165, 136, 255, 0.06);
+    }
+}
+
+.continue-cover {
+    position: relative;
+    aspect-ratio: 460 / 215;
+    background-color: var(--sav-bg, #101116);
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.continue-cover-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--sav-text-faint, #8b8d9c);
+    font-size: 22px;
+}
+
+.continue-played {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgba(16, 17, 22, 0.86);
+    color: var(--text-soft);
+    font-size: 10px;
+    font-weight: 600;
+
+    .pi {
+        font-size: 9px;
+    }
+}
+
+.continue-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 9px 10px 10px;
+}
+
+.continue-head {
+    min-width: 0;
+}
+
+.continue-name {
+    display: block;
+    overflow: hidden;
+    margin: 0;
+    color: var(--sav-text, #f5f5fb);
+    font-size: 12.5px;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    &[href]:hover {
+        color: var(--accent);
+        text-decoration: underline;
+    }
+}
+
+.continue-progress {
+    margin: 3px 0 0;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.continue-next-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: auto 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.continue-next {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 7px;
+    border: 1px solid color-mix(in srgb, var(--sav-border, #282932) 55%, transparent);
+    border-radius: 6px;
+    background-color: rgba(16, 17, 22, 0.5);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+        border-color: rgba(165, 136, 255, 0.4);
+        background-color: rgba(165, 136, 255, 0.07);
+    }
+}
+
+.continue-next-icon {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    background-color: var(--sav-bg, #101116);
+    object-fit: contain;
+}
+
+.continue-next-body {
+    min-width: 0;
+}
+
+.continue-next-name {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: var(--sav-text, #f5f5fb);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.continue-next-rate {
+    flex-shrink: 0;
+    margin-left: auto;
+    color: var(--accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.continue-none {
+    margin: auto 0 0;
+    padding: 7px;
+    border: 1px dashed color-mix(in srgb, var(--sav-border, #282932) 55%, transparent);
+    border-radius: 6px;
+    color: var(--sav-text-faint, #8b8d9c);
+    font-size: 10.5px;
+    text-align: center;
+}
+
 .perfect-card {
     display: flex;
     flex-direction: column;
@@ -1287,6 +1558,10 @@ watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
 
 .perfect-card.skeleton {
     min-height: 150px;
+}
+
+.continue-card.skeleton {
+    min-height: 168px;
 }
 
 @include media-breakpoint-down(lg) {

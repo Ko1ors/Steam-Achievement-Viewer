@@ -25,6 +25,8 @@ namespace Sav.Common.Services
 
         Task<PagedResult<CompletedGameComposite>> GetPagedCompletedGamesAsync(string? steamId, int take = 25, int skip = 0);
 
+        IReadOnlyList<RecentlyPlayedGame> GetRecentlyPlayedGames(string? steamId, int take = 6);
+
         int GetCompletedAchievementsCount(string? steamId = null);
 
         int GetGamesCount(string? steamId = null);

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Sav.Common.Mapping;
@@ -220,6 +220,111 @@ public class UserEntityRepositoryTests : IDisposable
         Assert.Equal(new[] { ShareGame, "30" }, queued);
 
         Assert.Empty(_repository.GetPlayedSinceSyncToQueue(UserB, resyncInterval));
+    }
+
+    [Fact]
+    public void RecentlyPlayed_OrdersByRealDate_AndCarriesNextAchievement()
+    {
+        var now = DateTime.Now;
+        var shared = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame);
+        shared.LastPlayedAt = now.AddDays(-1);
+        shared.HoursLast2Weeks = "1.5";
+        shared.HoursOnRecord = "12";
+        _context.SaveChanges();
+
+        var games = _repository.GetUserRecentlyPlayedGames(UserA, 6, TimeSpan.FromDays(14));
+
+        var game = Assert.Single(games);
+        Assert.Equal(ShareGame, game.AppID);
+        Assert.Equal(PlayDateSource.Steam, game.PlayDateSource);
+        Assert.Equal(now.AddDays(-1).Date, game.LastPlayedAt!.Value.Date);
+        Assert.Null(game.PlayDetectedAt);
+        Assert.Equal(1, game.EarnedCount);
+        Assert.Equal(4, game.TotalCount);
+
+        Assert.Equal(new[] { "a2", "a3" }, game.NextAchievements.Select(a => a.Apiname).ToArray());
+        Assert.Equal(30f, game.NextAchievements[0].Percent);
+    }
+
+    [Fact]
+    public void RecentlyPlayed_UndatedTwoWeekPlaytime_IsLabelledAsFallback()
+    {
+        var shared = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame);
+        shared.LastPlayedAt = null;
+        shared.PlayDetectedAt = null;
+        shared.HoursLast2Weeks = "3.4";
+        _context.SaveChanges();
+
+        var game = Assert.Single(_repository.GetUserRecentlyPlayedGames(UserA, 6, TimeSpan.FromDays(14)));
+
+        Assert.Equal(PlayDateSource.TwoWeekPlaytime, game.PlayDateSource);
+        Assert.Null(game.LastPlayedAt);
+        Assert.Equal("3.4", game.HoursLast2Weeks);
+    }
+
+    [Fact]
+    public void RecentlyPlayed_DetectedPlayWithoutDate_IsLabelledAsDetection()
+    {
+        var shared = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame);
+        shared.LastPlayedAt = null;
+        shared.HoursLast2Weeks = "0";
+        shared.PlayDetectedAt = DateTime.Now.AddHours(-2);
+        _context.SaveChanges();
+
+        var game = Assert.Single(_repository.GetUserRecentlyPlayedGames(UserA, 6, TimeSpan.FromDays(14)));
+
+        Assert.Equal(PlayDateSource.Detected, game.PlayDateSource);
+        Assert.Null(game.LastPlayedAt);
+        Assert.NotNull(game.PlayDetectedAt);
+    }
+
+    [Fact]
+    public void RecentlyPlayed_IgnoresStaleDatesAndUnplayedGames()
+    {
+        var now = DateTime.Now;
+
+        var shared = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame);
+        shared.LastPlayedAt = now.AddMonths(-3);
+        shared.HoursLast2Weeks = null;
+        shared.PlayDetectedAt = null;
+
+        var done = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == CompletedGame);
+        done.LastPlayedAt = now.AddDays(-1);
+        done.HoursLast2Weeks = null;
+
+        _context.SaveChanges();
+
+        var game = Assert.Single(_repository.GetUserRecentlyPlayedGames(UserA, 6, TimeSpan.FromDays(14)));
+        Assert.Equal(CompletedGame, game.AppID);
+        Assert.Empty(game.NextAchievements);
+    }
+
+    [Fact]
+    public void RecentlyPlayed_IsPerProfile_AndRespectsTheLimit()
+    {
+        var now = DateTime.Now;
+        var shared = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame);
+        shared.LastPlayedAt = now.AddHours(-1);
+        var done = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == CompletedGame);
+        done.LastPlayedAt = now.AddHours(-2);
+        _context.SaveChanges();
+
+        var mine = _repository.GetUserRecentlyPlayedGames(UserA, 6, TimeSpan.FromDays(14));
+        Assert.Equal(new[] { ShareGame, CompletedGame }, mine.Select(g => g.AppID).ToArray());
+
+        Assert.Empty(_repository.GetUserRecentlyPlayedGames(UserB, 6, TimeSpan.FromDays(14)));
+        Assert.Single(_repository.GetUserRecentlyPlayedGames(UserA, 1, TimeSpan.FromDays(14)));
+    }
+
+    [Fact]
+    public void RecentlyPlayed_SkipsGamesWithoutAchievements()
+    {
+        var now = DateTime.Now;
+        var empty = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == "30");
+        empty.LastPlayedAt = now.AddMinutes(-5);
+        _context.SaveChanges();
+
+        Assert.Empty(_repository.GetUserRecentlyPlayedGames(UserA, 6, TimeSpan.FromDays(14)));
     }
 
     [Fact]

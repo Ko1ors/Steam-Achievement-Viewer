@@ -32,6 +32,12 @@ namespace Sav.WebApp.Controllers
         }
 
         [HttpGet]
+        public IActionResult GetRecentlyPlayedGames([FromQuery] string? steamId, int take = 6)
+        {
+            return Ok(_gameAchievementsService.GetRecentlyPlayedGames(steamId, take));
+        }
+
+        [HttpGet]
         public IActionResult GetIncompleteGames([FromQuery] string? steamId, int take = 25, int skip = 0)
         {
             return Ok(_gameAchievementsService.GetIncompleteGames(steamId, take, skip).Select(g => new GameDto(g)));

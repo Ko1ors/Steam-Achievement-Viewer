@@ -12,6 +12,8 @@ namespace Sav.Common.Repositories
 {
     public class UserEntityRepository : EntityRepository<UserEntity>, IUserEntityRepository
     {
+        private const int NextAchievementsPerGame = 3;
+
         private readonly IMapper _mapper;
 
         public UserEntityRepository(IMapper mapper) : base()
@@ -108,8 +110,10 @@ namespace Sav.Common.Repositories
             return userGames
                 .Where(ug => ug.LastSyncedAt == null
                     || ug.SyncStatus == GameSyncStatus.Failed
-                    || (ug.LastSyncedAt < resyncCutoff && ug.LastPlayedAt != null && ug.LastPlayedAt > ug.LastSyncedAt))
-                .OrderByDescending(ug => ug.LastPlayedAt)
+                    || (ug.LastSyncedAt < resyncCutoff
+                        && ((ug.LastPlayedAt != null && ug.LastPlayedAt > ug.LastSyncedAt)
+                            || (ug.PlayDetectedAt != null && ug.PlayDetectedAt > ug.LastSyncedAt))))
+                .OrderByDescending(ug => ug.PlayDetectedAt ?? ug.LastPlayedAt)
                 .AsEnumerable();
         }
 
@@ -128,8 +132,10 @@ namespace Sav.Common.Repositories
 
             return userGames
                 .Where(ug => ug.LastSyncedAt == null
-                    || (ug.LastSyncedAt < resyncCutoff && ug.LastPlayedAt != null && ug.LastPlayedAt > ug.LastSyncedAt))
-                .OrderByDescending(ug => ug.LastPlayedAt)
+                    || (ug.LastSyncedAt < resyncCutoff
+                        && ((ug.LastPlayedAt != null && ug.LastPlayedAt > ug.LastSyncedAt)
+                            || (ug.PlayDetectedAt != null && ug.PlayDetectedAt > ug.LastSyncedAt))))
+                .OrderByDescending(ug => ug.PlayDetectedAt ?? ug.LastPlayedAt)
                 .AsEnumerable();
         }
 
@@ -336,6 +342,153 @@ namespace Sav.Common.Repositories
             Log.Logger.Information("Getting easiest games to complete for user {UserId}, {Page}, {Count}", userId, page, count);
             return GetUserEasiestGamesToCompleteQueryable(userId).Skip((page - 1) * count).Take(count).ToList();
         }
+
+        public IReadOnlyList<RecentlyPlayedGame> GetUserRecentlyPlayedGames(string userId, int take, TimeSpan recentlyPlayedWindow)
+        {
+            Log.Logger.Information("Getting recently played games for user {UserId}, {Take}", userId, take);
+
+            var count = Math.Clamp(take, 1, 20);
+            var recentCutoff = DateTime.Now - recentlyPlayedWindow;
+
+            var candidatesQuery = _context.UserGames.AsNoTracking()
+                .Where(ug => ug.UserId == userId && !string.IsNullOrEmpty(ug.StatsLink) && ug.Game.Achievements.Any());
+
+            var recentlyPlayed = candidatesQuery
+                .Where(ug => (ug.LastPlayedAt != null && ug.LastPlayedAt >= recentCutoff)
+                    || (ug.PlayDetectedAt != null && ug.PlayDetectedAt >= recentCutoff)
+                    || (ug.HoursLast2Weeks != null && ug.HoursLast2Weeks != string.Empty))
+                .Select(ug => new RecentlyPlayedRow
+                {
+                    AppID = ug.AppID,
+                    LastPlayedAt = ug.LastPlayedAt,
+                    PlayDetectedAt = ug.PlayDetectedAt,
+                    HoursOnRecord = ug.HoursOnRecord,
+                    HoursLast2Weeks = ug.HoursLast2Weeks,
+                    Name = ug.Game.Name,
+                    GameIcon = ug.Game.GameIcon,
+                    Logo = ug.Game.Logo,
+                    GameLogoSmall = ug.Game.GameLogoSmall,
+                    StoreLink = ug.Game.StoreLink,
+                    TotalCount = ug.Game.Achievements.Count,
+                    EarnedCount = ug.UserAchievements.Count,
+                })
+                .ToList();
+
+            var picked = recentlyPlayed
+                .Select(row => row.ToRecentlyPlayedGame(recentCutoff))
+                .Where(row => row.PlayDateSource != PlayDateSource.None)
+                .OrderBy(row => row.PlayDateSource == PlayDateSource.Steam ? 0 : 1)
+                .ThenByDescending(row => row.LastPlayedAt)
+                .ThenByDescending(row => PlaytimeHours.TryParse(row.HoursLast2Weeks, out var hours) ? hours : 0)
+                .ThenBy(row => row.Name)
+                .Take(count)
+                .ToList();
+
+            if (picked.Count == 0)
+                return Array.Empty<RecentlyPlayedGame>();
+
+            var appIds = picked.Select(row => row.AppID).ToList();
+
+            var remaining = _context.Achievements.AsNoTracking()
+                .Where(a => appIds.Contains(a.AppID) && a.Percent != -1)
+                .Where(a => !_context.UserAchievements.Any(ua =>
+                    ua.UserId == userId && ua.AppID == a.AppID && ua.Apiname == a.Apiname))
+                .OrderByDescending(a => a.Percent)
+                .ThenBy(a => a.Name)
+                .Select(a => new
+                {
+                    a.AppID,
+                    a.Apiname,
+                    a.Name,
+                    a.Description,
+                    a.IconClosed,
+                    a.Percent,
+                })
+                .ToList();
+
+            var nextByApp = remaining
+                .GroupBy(a => a.AppID)
+                .ToDictionary(
+                    group => group.Key,
+                    group => (IReadOnlyList<RemainingAchievement>)group
+                        .Take(NextAchievementsPerGame)
+                        .Select(a => new RemainingAchievement
+                        {
+                            Apiname = a.Apiname,
+                            Name = a.Name,
+                            Description = a.Description,
+                            IconClosed = a.IconClosed,
+                            Percent = a.Percent,
+                        })
+                        .ToList());
+
+            foreach (var game in picked)
+            {
+                if (nextByApp.TryGetValue(game.AppID, out var next))
+                    game.NextAchievements = next;
+            }
+
+            return picked;
+        }
+
+        private sealed class RecentlyPlayedRow
+        {
+            public string AppID { get; set; } = null!;
+
+            public DateTime? LastPlayedAt { get; set; }
+
+            public DateTime? PlayDetectedAt { get; set; }
+
+            public string? HoursOnRecord { get; set; }
+
+            public string? HoursLast2Weeks { get; set; }
+
+            public string Name { get; set; } = null!;
+
+            public string? GameIcon { get; set; }
+
+            public string? Logo { get; set; }
+
+            public string? GameLogoSmall { get; set; }
+
+            public string? StoreLink { get; set; }
+
+            public int EarnedCount { get; set; }
+
+            public int TotalCount { get; set; }
+
+            public RecentlyPlayedGame ToRecentlyPlayedGame(DateTime recentCutoff)
+            {
+                var dated = LastPlayedAt != null && LastPlayedAt >= recentCutoff;
+                var twoWeek = PlaytimeHours.PlayedInLastTwoWeeks(HoursLast2Weeks);
+                var detected = PlayDetectedAt != null && PlayDetectedAt >= recentCutoff;
+
+                var source = dated ? PlayDateSource.Steam
+                    : twoWeek ? PlayDateSource.TwoWeekPlaytime
+                    : detected ? PlayDateSource.Detected
+                    : PlayDateSource.None;
+
+                return new RecentlyPlayedGame
+                {
+                    AppID = AppID,
+                    Name = Name,
+                    GameIcon = GameIcon,
+                    Logo = Logo,
+                    GameLogoSmall = GameLogoSmall,
+                    StoreLink = StoreLink,
+                    HoursOnRecord = HoursOnRecord,
+                    HoursLast2Weeks = HoursLast2Weeks,
+                    LastPlayedAt = dated ? Localize(LastPlayedAt) : null,
+                    PlayDetectedAt = source == PlayDateSource.Steam ? null : Localize(PlayDetectedAt),
+                    PlayDateSource = source,
+                    EarnedCount = EarnedCount,
+                    TotalCount = TotalCount,
+                };
+            }
+        }
+
+        private static DateTime? Localize(DateTime? value) =>
+            value is null ? null : DateTime.SpecifyKind(value.Value, DateTimeKind.Local);
 
         public async Task<PagedResult<CompletionGameComposite>> GetPagedUserEasiestGamesToCompleteAsync(string userId, int page, int count)
         {

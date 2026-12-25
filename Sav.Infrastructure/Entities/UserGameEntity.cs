@@ -17,6 +17,8 @@ namespace Sav.Infrastructure.Entities
 
         public DateTime? LastPlayedAt { get; set; }
 
+        public DateTime? PlayDetectedAt { get; set; }
+
         public GameSyncStatus SyncStatus { get; set; }
 
         public DateTime? LastSyncedAt { get; set; }

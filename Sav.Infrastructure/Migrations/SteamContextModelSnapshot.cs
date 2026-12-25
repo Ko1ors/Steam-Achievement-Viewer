@@ -241,6 +241,9 @@ namespace Sav.Infrastructure.Migrations
                     b.Property<DateTime?>("LastSyncedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("PlayDetectedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("StatsLink")
                         .HasColumnType("TEXT");
 
