@@ -12,7 +12,7 @@
     "appId": "com.ko1ors.steamachievementviewer",
     "productName": "Steam Achievement Viewer",
     "copyright": "Copyright © 2026 Ko1ors",
-    "buildVersion": "2.0.0-alpha.2",
+    "buildVersion": "2.0.0-alpha.4",
     "compression": "maximum",
     "win": {
       "target": [ "dir" ],
