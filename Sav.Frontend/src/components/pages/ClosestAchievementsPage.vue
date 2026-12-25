@@ -43,7 +43,7 @@
 
                 <div v-else-if="closeAchievements.length" class="achievements-list">
                     <AchievementCard v-for="achievement in closeAchievements" :key="`${achievement.appID}-${achievement.apiname}`"
-                        :achievement="achievement" />
+                        :achievement="achievement" @select="selectedAchievement = $event" />
                 </div>
 
                 <div v-else-if="loadError && !loading" class="list-state empty-state" role="alert">
@@ -73,6 +73,8 @@
                 <Button label="Load more" class="load-more" size="large" :loading="loadingMore" @click="loadMoreAchievements" />
             </div>
         </div>
+
+        <AchievementDetailDialog :achievement="selectedAchievement" @close="selectedAchievement = null" />
     </div>
 </template>
 
@@ -82,6 +84,7 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import ListBox from 'primevue/listbox';
 import AchievementCard from '@/components/achievements/AchievementCard.vue';
+import AchievementDetailDialog from '@/components/achievements/AchievementDetailDialog.vue';
 import AchievementsToolbar from '@/components/achievements/AchievementsToolbar.vue';
 import GameIconImage from '@/components/shared/GameIconImage.vue';
 import type { AchievementComposite } from '@/models/API/AchievementComposite';
@@ -108,6 +111,7 @@ const games = ref<GameOption[]>([]);
 const searchQuery = ref("");
 const selectedGame = ref<GameOption | null>(null);
 const closeAchievements = ref<AchievementComposite[]>([]);
+const selectedAchievement = ref<AchievementComposite | null>(null);
 const achievementSearchInput = ref('');
 const achievementSearch = ref('');
 const currentPage = ref(1);

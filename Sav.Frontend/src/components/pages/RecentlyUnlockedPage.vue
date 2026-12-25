@@ -12,7 +12,7 @@
 
             <div v-else-if="achievements.length" class="achievements-list">
                 <AchievementCard v-for="achievement in achievements" :key="`${achievement.appID}-${achievement.apiname}`"
-                    :achievement="achievement" show-unlock-time show-game />
+                    :achievement="achievement" show-unlock-time show-game @select="selectedAchievement = $event" />
             </div>
 
             <div v-else-if="loadError && !loading" class="list-state empty-state" role="alert">
@@ -34,6 +34,8 @@
         <div class="load-more-container" v-if="isMoreAvailable && achievements.length">
             <Button label="Load more" class="load-more" size="large" :loading="loadingMore" @click="loadMoreAchievements" />
         </div>
+
+        <AchievementDetailDialog :achievement="selectedAchievement" @close="selectedAchievement = null" />
     </div>
 </template>
 
@@ -43,6 +45,7 @@ import Button from 'primevue/button';
 import { AchievementComposite } from '@/models/API/AchievementComposite';
 import { getAchievementsAsync } from '@/api/api';
 import AchievementCard from '@/components/achievements/AchievementCard.vue';
+import AchievementDetailDialog from '@/components/achievements/AchievementDetailDialog.vue';
 import AchievementsToolbar from '@/components/achievements/AchievementsToolbar.vue';
 import { useCurrentUserStore } from '@/stores/currentUser';
 
@@ -53,6 +56,7 @@ const ACTIVE_ROW_KEY = 'sav-recently-unlocked-active-row';
 const currentUser = useCurrentUserStore();
 
 const achievements = ref<AchievementComposite[]>([]);
+const selectedAchievement = ref<AchievementComposite | null>(null);
 const searchInput = ref('');
 const search = ref('');
 const currentPage = ref(1);

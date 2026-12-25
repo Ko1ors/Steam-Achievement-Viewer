@@ -115,7 +115,7 @@
                                     :alt="game.name">
                                     <template #fallback>
                                         <span class="continue-cover-fallback">
-                                            <i class="pi pi-desktop" aria-hidden="true"></i>
+                                            {{ game.name }}
                                         </span>
                                     </template>
                                 </GameCoverImage>
@@ -261,7 +261,7 @@
                                     :alt="game.game.name">
                                     <template #fallback>
                                         <span class="completed-fallback">
-                                            <i class="pi pi-desktop" aria-hidden="true"></i>
+                                            {{ game.game.name }}
                                         </span>
                                     </template>
                                 </GameCoverImage>
@@ -1337,8 +1337,13 @@ watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
     place-items: center;
     width: 100%;
     height: 100%;
-    color: var(--sav-text-faint, #8b8d9c);
-    font-size: 22px;
+    padding: 8px;
+    box-sizing: border-box;
+    color: var(--sav-text-soft, #a4a6b6);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .continue-played {
@@ -1500,8 +1505,13 @@ watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
     place-items: center;
     width: 100%;
     height: 100%;
-    color: var(--sav-text-faint, #8b8d9c);
-    font-size: 24px;
+    padding: 8px;
+    box-sizing: border-box;
+    color: var(--sav-text-soft, #a4a6b6);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .completed-badge {

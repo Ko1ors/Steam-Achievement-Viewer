@@ -1,10 +1,38 @@
 <template>
   <div class="perfect-games">
+    <div class="perfect-toolbar">
+      <span class="perfect-heading">Completed games</span>
+      <div class="view-toggle" role="group" aria-label="Completed games view">
+        <button
+          type="button"
+          class="view-toggle-button"
+          :class="{ 'is-active': view === 'gallery' }"
+          :aria-pressed="view === 'gallery'"
+          @click="setView('gallery')">
+          <i class="pi pi-th-large" aria-hidden="true"></i>
+          <span>Gallery</span>
+        </button>
+        <button
+          type="button"
+          class="view-toggle-button"
+          :class="{ 'is-active': view === 'list' }"
+          :aria-pressed="view === 'list'"
+          @click="setView('list')">
+          <i class="pi pi-list" aria-hidden="true"></i>
+          <span>List</span>
+        </button>
+      </div>
+    </div>
+
     <div class="game-list">
       <p v-if="loadError && !perfectGames.length && !loading" class="list-state" role="alert">
         Could not load perfect games. Check your connection and try again.
         <Button label="Try again" class="retry-button" size="large" :loading="loading" @click="retryLoad" />
       </p>
+
+      <div v-else-if="view === 'gallery'" class="gallery-grid">
+        <CompletedGameGalleryCard v-for="(item, index) in perfectGames" :key="index" :game="item" />
+      </div>
 
       <div v-else class="flex flex-column w-full">
         <GameCard v-for="(item, index) in perfectGames" :key="index" :game="item" />
@@ -26,9 +54,12 @@
 import { ref, onMounted, watch } from 'vue';
 import Button from 'primevue/button';
 import GameCard from '../games/CompletedGameCard.vue';
+import CompletedGameGalleryCard from '../games/CompletedGameGalleryCard.vue';
 import { getCompletedGamesAsync } from '@/api/api';
 import { CompletedGameComposite } from '@/models/API/CompletedGameComposite';
 import { useCurrentUserStore } from '@/stores/currentUser';
+
+const VIEW_KEY = 'sav-perfect-view';
 
 const currentUser = useCurrentUserStore();
 
@@ -40,6 +71,24 @@ const take = ref(25);
 const loading = ref(false);
 const loadError = ref(false);
 let requestToken = 0;
+
+const view = ref<'gallery' | 'list'>(readView());
+
+function readView(): 'gallery' | 'list' {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'gallery';
+  } catch {
+    return 'gallery';
+  }
+}
+
+function setView(next: 'gallery' | 'list') {
+  view.value = next;
+  try {
+    localStorage.setItem(VIEW_KEY, next);
+  } catch {
+  }
+}
 
 // Fetch perfect games from the API
 const fetchPerfectGamesAsync = async () => {
@@ -120,9 +169,78 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
   background-color: var(--sav-bg, #101116);
 }
 
+.perfect-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--sav-border, #282932);
+  background-color: var(--sav-panel, #15161e);
+}
+
+.perfect-heading {
+  color: var(--sav-text, #f5f5fb);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.view-toggle {
+  display: inline-flex;
+  margin-left: auto;
+  border: 1px solid var(--sav-border, #282932);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.view-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--sav-text-muted, #a4a6b6);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  .pi {
+    font-size: 12px;
+  }
+
+  &:hover {
+    background-color: var(--sav-hover, #3a3a48);
+    color: var(--sav-text, #f5f5fb);
+  }
+
+  &.is-active {
+    background-color: var(--sav-selection, #2c2544);
+    color: var(--sav-text, #f5f5fb);
+  }
+}
+
 .game-list {
   flex: 1;
   overflow: auto;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+  box-sizing: border-box;
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
 }
 
 .list-state {

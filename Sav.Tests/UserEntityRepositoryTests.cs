@@ -149,6 +149,17 @@ public class UserEntityRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void AchievementComposite_CarriesGameGlobalStatsLink()
+    {
+        var game = _context.Games.Single(g => g.AppID == ShareGame);
+        game.GlobalStatsLink = "https://steamcommunity.com/stats/10/achievements";
+        _context.SaveChanges();
+
+        var composite = _repository.GetUserAchievementComposites(UserA).First(a => a.AppID == ShareGame);
+        Assert.Equal("https://steamcommunity.com/stats/10/achievements", composite.GlobalStatsLink);
+    }
+
+    [Fact]
     public void SwitchingBackAndForth_KeepsCorrectLockedLists()
     {
         Assert.Contains("a3", _repository.GetUserGameClosestAchievements(UserA, ShareGame).Select(a => a.Apiname));

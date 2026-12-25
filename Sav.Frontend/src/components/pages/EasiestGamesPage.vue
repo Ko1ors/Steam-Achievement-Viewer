@@ -1,5 +1,14 @@
 <template>
   <div class="easiest-games">
+    <p class="ranking-note">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span>
+        Easiest ranks games with unfinished achievements by their rarest achievement's global unlock rate,
+        highest first. The higher that rate, the more Steam players have unlocked the achievement, so the
+        game is closer to completion.
+      </span>
+    </p>
+
     <div class="game-list">
       <div class="game-items">
         <CompletionGameCard v-for="item in completionGames" :key="item.appID" :game="item" />
@@ -125,6 +134,28 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
   height: 100%;
   min-height: 0;
   background-color: var(--sav-bg, #101116);
+}
+
+.ranking-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 12px 16px 0;
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--sav-text-muted, #a4a6b6);
+  font-size: 13px;
+  line-height: 1.4;
+
+  .pi {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--sav-accent, #a588ff);
+    font-size: 13px;
+  }
 }
 
 .game-list {

@@ -2,9 +2,12 @@
     <article
         class="achievement-card"
         :class="{ 'is-unlocked': achievement.unlocked }"
-        tabindex="-1"
+        tabindex="0"
         :data-achievement-key="rowKey"
-        :aria-label="`${achievement.name}, ${achievement.unlocked ? 'unlocked' : 'locked'}`">
+        :aria-label="`${achievement.name}, ${achievement.unlocked ? 'unlocked' : 'locked'}`"
+        @click="emit('select', achievement)"
+        @keydown.enter.prevent="emit('select', achievement)"
+        @keydown.space.prevent="emit('select', achievement)">
         <div class="achievement-icon-container">
             <img
                 :src="achievement.unlocked ? achievement.iconClosed : achievement.iconOpen"
@@ -50,6 +53,10 @@ const props = withDefaults(defineProps<{
     showGame: false,
 });
 
+const emit = defineEmits<{
+    select: [achievement: AchievementComposite];
+}>();
+
 const rowKey = computed(() => `${props.achievement.appID}:${props.achievement.apiname}`);
 const rateIsUnknown = computed(() => !Number.isFinite(props.achievement.percent) || props.achievement.percent < 0);
 const rateLabel = computed(() => formatGlobalRate(props.achievement.percent));
@@ -80,6 +87,7 @@ const hideBrokenImage = (event: Event) => {
     border-bottom: 1px solid var(--sav-border, #282932);
     background-color: var(--sav-panel, #15161e);
     color: var(--sav-text, #f5f5fb);
+    cursor: pointer;
 
     &.is-unlocked {
         box-shadow: inset 3px 0 0 var(--sav-accent, #a588ff);

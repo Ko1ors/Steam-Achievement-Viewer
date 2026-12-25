@@ -23,5 +23,7 @@
         public bool Unlocked { get; set; }
 
         public DateTime UnlockTime { get; set; }
+
+        public string? GlobalStatsLink { get; set; }
     }
 }

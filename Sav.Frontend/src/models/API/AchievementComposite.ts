@@ -10,4 +10,5 @@ export interface AchievementComposite {
     percent: number;
     unlocked: boolean;
     unlockTime: string;
+    globalStatsLink?: string | null;
 }

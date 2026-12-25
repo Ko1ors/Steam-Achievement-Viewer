@@ -129,6 +129,7 @@ namespace Sav.Common.Mapping
                 .ForMember(dest => dest.IconClosed, opt => opt.MapFrom(src => src.IconClosed))
                 .ForMember(dest => dest.Apiname, opt => opt.MapFrom(src => src.Apiname))
                 .ForMember(dest => dest.GameIcon, opt => opt.Ignore())
+                .ForMember(dest => dest.GlobalStatsLink, opt => opt.Ignore())
                 .ForMember(dest => dest.Unlocked, opt => opt.Ignore())
                 .ForMember(dest => dest.UnlockTime, opt => opt.Ignore())
                 .ReverseMap();
@@ -158,6 +159,7 @@ namespace Sav.Common.Mapping
                 .ForMember(dest => dest.IconClosed, opt => opt.MapFrom(src => src.Achievement.IconClosed))
                 .ForMember(dest => dest.Apiname, opt => opt.MapFrom(src => src.Achievement.Apiname))
                 .ForMember(dest => dest.GameIcon, opt => opt.MapFrom(src => src.Game.GameIcon))
+                .ForMember(dest => dest.GlobalStatsLink, opt => opt.MapFrom(src => src.Game.GlobalStatsLink))
                 .ForMember(dest => dest.Unlocked, opt => opt.MapFrom(src => src.UserAchievement != null))
                 .ForMember(dest => dest.UnlockTime, opt => opt.MapFrom(src => src.UserAchievement != null ? src.UserAchievement.UnlockTime : default))
                 .ReverseMap();

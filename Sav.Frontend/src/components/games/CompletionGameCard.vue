@@ -9,9 +9,7 @@
       :aria-label="`${game.name} on Steam`">
       <GameCoverImage :sources="[coverUrl, gameCoverUrl(game.appID), game.gameLogoSmall, game.gameIcon]" :alt="game.name">
         <template #fallback>
-          <span class="game-cover-fallback" aria-hidden="true">
-            <i class="pi pi-desktop"></i>
-          </span>
+          <span class="game-cover-fallback" aria-hidden="true">{{ game.name }}</span>
         </template>
       </GameCoverImage>
     </a>
@@ -135,8 +133,13 @@ const openStatsPage = () => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: var(--sav-text-faint, #8b8d9c);
-  font-size: 28px;
+  padding: 8px;
+  box-sizing: border-box;
+  color: var(--sav-text-soft, #a4a6b6);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .game-info {
