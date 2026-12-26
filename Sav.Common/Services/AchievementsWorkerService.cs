@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Sav.Common.Interfaces;
 using Sav.Common.Logs;
 using Sav.Common.Mapping;
@@ -151,19 +151,8 @@ namespace Sav.Common.Services
                     return;
                 }
 
-                // TODO: move GetGlobalAchievementPercentages to separate worker service
-                achievementsResponse = await GetGlobalAchievementPercentagesAsync(userGame.AppID);
-                if (achievementsResponse != null)
-                {
-                    achievements = achievements.GroupJoin(achievementsResponse.Achievement,
-                        e => e.Apiname.ToLower(),
-                        a => a.Name.ToLower(),
-                        (e, a) =>
-                        {
-                            e.Percent = a.FirstOrDefault()?.Percent ?? -1;
-                            return e;
-                        }).ToList();
-                }
+                var rates = await _xmlClient.SendGetRequest($"https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid={userGame.AppID}&format=xml");
+                ApplyGlobalRates(rates, achievements, _achievementRepository.Get(a => a.AppID == userGame.AppID));
 
                 await _achievementRepository.AddOrUpdateRangeAsync(achievements);
                 await _userAchievementRepository.AddOrUpdateRangeAsync(userAchievements);
@@ -212,19 +201,31 @@ namespace Sav.Common.Services
             _steamService.ReportAchievementsProgress(progress.TotalGames, progress.ProcessedGames, progress.LastGameName ?? string.Empty);
         }
 
-        private async Task<Achievements> GetGlobalAchievementPercentagesAsync(string appid)
+        public static void ApplyGlobalRates(XmlDocument response, IEnumerable<AchievementEntity> achievements,
+            IEnumerable<AchievementEntity> saved)
         {
-            Log.Logger.Information("Getting global achievement percentages for {AppID}", appid);
-            Achievements achievements = null;
-            var response = await _xmlClient.SendGetRequest("https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid=" + appid + "&format=xml");
-            using (XmlReader reader = new XmlNodeReader(response))
+            var rates = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+            foreach (XmlNode entry in response.GetElementsByTagName("achievements").OfType<XmlElement>()
+                .SelectMany(group => group.ChildNodes.OfType<XmlElement>()))
             {
-                XmlSerializer serializer = new XmlSerializer(typeof(Achievements));
-                reader.ReadToDescendant("achievements");
-                achievements = (Achievements)serializer.Deserialize(reader);
+                var name = entry["name"]?.InnerText;
+                if (entry.Name == "achievement" && !string.IsNullOrWhiteSpace(name)
+                    && float.TryParse(entry["percent"]?.InnerText, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var percent)
+                    && percent is >= 0 and <= 100)
+                    rates.TryAdd(name, percent);
             }
-            Log.Logger.Information("Got global achievement percentages for {AppID}", appid);
-            return achievements;
+
+            Dictionary<string, float>? cached = null;
+            foreach (var achievement in achievements)
+            {
+                if (!rates.TryGetValue(achievement.Apiname, out var percent))
+                {
+                    cached ??= saved.ToDictionary(a => a.Apiname, a => a.Percent);
+                    percent = cached.GetValueOrDefault(achievement.Apiname, -1);
+                }
+                achievement.Percent = percent;
+            }
         }
     }
 }
