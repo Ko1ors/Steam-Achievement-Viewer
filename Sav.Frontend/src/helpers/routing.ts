@@ -2,6 +2,7 @@ export enum PageTypes {
     Home = "/",
     Achievements = "/Achievements",
     Games = "/Games",
+    GameDetails = "/Games/:appId(\\d+)",
     PerfectGames = "/PerfectGames",
     ClosestAchievements = "/ClosestAchievements",
     AllClosestAchievements = "/AllClosestAchievements",
@@ -11,6 +12,8 @@ export enum PageTypes {
     Settings = "/Settings",
     Auth = "/Auth"
 }
+
+export const gameDetailsLink = (appId: string) => ({ name: PageTypes.GameDetails, params: { appId } });
 
 export const redirect = (path: PageTypes) => {
     window.location.href = path.toString();

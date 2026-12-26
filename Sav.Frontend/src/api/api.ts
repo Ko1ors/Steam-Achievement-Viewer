@@ -11,6 +11,7 @@ import { SyncProgress } from "@/models/API/SyncProgress";
 import { UserProfile } from "@/models/API/UserProfile";
 import { UserSettings } from "@/models/API/UserSettings";
 import type { AchievementGameOption, AchievementsPage, AchievementsQueryParams } from "@/models/API/AchievementsPage";
+import type { GameDetails } from "@/models/API/GameDetails";
 import type { RecentlyPlayedGame } from "@/models/API/RecentlyPlayedGame";
 import { BuildInfo } from "@/models/API/BuildInfo";
 import { notifyError } from "@/helpers/notifications";
@@ -35,6 +36,9 @@ export interface RequestOptions extends RequestInit {
 
 
 // Games
+
+export const getGameDetailsAsync = (steamId: string, appId: string) =>
+    getAsync<GameDetails>(apiUrl + "/games/GetGameDetails" + toQueryString({ steamId, appId }), { silent: true });
 
 export const getCompletedGamesAsync = async function(steamId?: string, take: number = 25, skip: number = 0, silent: boolean = false) : Promise<Response<PagedResult<CompletedGameComposite>>> {
     const response = await getAsync<PagedResult<CompletedGameComposite>>(apiUrl + "/games/GetCompletedGames" + toQueryString({ steamId, take, skip }), { silent });
@@ -73,6 +77,9 @@ export const getRecentlyPlayedGamesAsync = async function(steamId?: string, take
 export const gameCoverUrl = function(appId?: string) : string | undefined {
     return appId ? apiUrl + "/games/GetGameCover" + toQueryString({ appid: appId }) : undefined;
 }
+
+export const gameHeroUrl = (appId: string) =>
+    `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/library_hero.jpg`;
 
 export const libraryCoverUrl = (appId: string) =>
     `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`;

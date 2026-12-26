@@ -27,6 +27,11 @@ const reportRoutes: RouteRecordRaw[] = [
             { path: PageTypes.RecentlyUnlocked, component: RecentlyUnlockedPage },
         ],
     },
+    {
+        path: PageTypes.GameDetails,
+        name: PageTypes.GameDetails,
+        component: () => import('@/components/pages/GameDetailsPage.vue'),
+    },
     { path: PageTypes.PerfectGames, component: PerfectGamesPage },
     { path: PageTypes.EasiestGames, component: EasiestGamesPage },
 ];

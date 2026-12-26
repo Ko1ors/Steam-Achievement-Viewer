@@ -1,5 +1,5 @@
 <template>
-    <div class="game-card">
+    <RouterLink class="game-card" :to="gameDetailsLink(game.game.appID)">
       <Card class="w-full">
         <template #content>
           <div class="game-container">
@@ -51,13 +51,14 @@
           </div>
         </template>
       </Card>
-    </div>
+    </RouterLink>
   </template>
   
   <script setup lang="ts">
   import { computed } from 'vue';
   import Card from 'primevue/card';
   import ProgressBar from 'primevue/progressbar';
+  import { gameDetailsLink } from '@/helpers/routing';
   import GameCoverImage from '@/components/shared/GameCoverImage.vue';
   import { gameCoverUrl } from '@/api/api';
   
@@ -86,6 +87,9 @@
   
   <style scoped lang="scss">
   .game-card {
+    display: block;
+    color: inherit;
+    text-decoration: none;
     margin: 5px;
   }
   

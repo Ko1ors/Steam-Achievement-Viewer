@@ -1,22 +1,16 @@
 <template>
   <article class="game-card">
-    <a
-      class="game-cover"
-      :href="game.storeLink"
-      target="_blank"
-      rel="noopener noreferrer"
-      tabindex="-1"
-      :aria-label="`${game.name} on Steam`">
+    <RouterLink class="game-cover" :to="gameDetailsLink(game.appID)" tabindex="-1">
       <GameCoverImage :sources="[coverUrl, gameCoverUrl(game.appID), game.gameLogoSmall, game.gameIcon]" :alt="game.name">
         <template #fallback>
           <span class="game-cover-fallback" aria-hidden="true">{{ game.name }}</span>
         </template>
       </GameCoverImage>
-    </a>
+    </RouterLink>
 
     <div class="game-info">
       <h3 class="game-title">
-        <a :href="game.storeLink" target="_blank" rel="noopener noreferrer">{{ game.name }}</a>
+        <RouterLink :to="gameDetailsLink(game.appID)">{{ game.name }}</RouterLink>
       </h3>
 
       <dl class="game-stats">
@@ -58,6 +52,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import Button from 'primevue/button';
+import { gameDetailsLink } from '@/helpers/routing';
 import GameCoverImage from '@/components/shared/GameCoverImage.vue';
 import { gameCoverUrl } from '@/api/api';
 import type { CompletionGameComposite } from '@/models/API/CompletionGameComposite';

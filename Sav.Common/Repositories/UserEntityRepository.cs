@@ -578,6 +578,29 @@ namespace Sav.Common.Repositories
             };
         }
 
+        public async Task<GameDetails?> GetUserGameDetailsAsync(string userId, string appId)
+        {
+            var game = await GetUserUserGamesQueryable(userId).AsNoTracking()
+                .Where(ug => ug.AppID == appId)
+                .Select(ug => new
+                {
+                    ug.AppID,
+                    ug.Game.Name,
+                    ug.Game.Logo,
+                    ug.HoursOnRecord,
+                    ug.LastPlayedAt,
+                    Earned = string.IsNullOrEmpty(ug.StatsLink) ? 0 : ug.UserAchievements.Count(ua => ua.UserId == userId),
+                    Total = string.IsNullOrEmpty(ug.StatsLink) ? 0 : ug.Game.Achievements.Count
+                })
+                .SingleOrDefaultAsync();
+
+            if (game == null) return null;
+
+            return new GameDetails(game.AppID, game.Name, game.Logo,
+                PlaytimeHours.TryParse(game.HoursOnRecord, out var hours) && double.IsFinite(hours) ? hours : null,
+                game.LastPlayedAt, game.Earned, game.Total);
+        }
+
         public IEnumerable<AchievementGameOption> GetUserAchievementGames(string userId)
         {
             Log.Logger.Information("Getting achievement games for picker, user {UserId}", userId);

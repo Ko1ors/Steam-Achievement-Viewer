@@ -16,7 +16,12 @@
                     <i :class="compact ? 'pi pi-chevron-down' : 'pi pi-bars'"></i>
                     <span v-if="compact">Change game</span>
                 </button>
-                <h1>{{ library.selected?.name || (appId ? 'Game ' + appId : 'All games') }}</h1>
+                <h1>
+                    <RouterLink v-if="library.selected" :to="gameDetailsLink(library.selected.appID)">
+                        {{ library.selected.name }} <i class="pi pi-angle-right"></i>
+                    </RouterLink>
+                    <template v-else>{{ appId ? 'Game ' + appId : 'All games' }}</template>
+                </h1>
             </div>
             <nav aria-label="Achievement reports">
                 <RouterLink v-for="report in reports" :key="report.path"
@@ -35,7 +40,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { PageTypes } from '@/helpers/routing';
+import { gameDetailsLink, PageTypes } from '@/helpers/routing';
 import { useGameLibrary } from '@/stores/gameLibrary';
 import { useMediaQuery } from '@/composables/useMediaQuery';
 import AppSidebar from '@/components/shared/AppSidebar.vue';
@@ -83,6 +88,7 @@ onUnmounted(() => document.removeEventListener('keydown', searchGames));
 </script>
 
 <style scoped lang="scss">
+h1 a { color: inherit; text-decoration: none; &:hover { color: var(--sav-accent-soft); } }
 .browser { height: 100%; display: flex; }
 section { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .results { flex: 1; min-height: 0; }

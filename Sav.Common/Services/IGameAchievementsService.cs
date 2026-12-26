@@ -35,6 +35,8 @@ namespace Sav.Common.Services
 
         Task<AchievementsPage> GetAchievementsPageAsync(string? steamId, AchievementsQuery query);
 
+        Task<GameDetails?> GetGameDetailsAsync(string? steamId, string appId);
+
         IEnumerable<AchievementGameOption> GetAchievementGames(string? steamId);
     }
 }

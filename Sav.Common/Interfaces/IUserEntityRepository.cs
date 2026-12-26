@@ -55,6 +55,8 @@ namespace Sav.Common.Interfaces
 
         Task<AchievementsPage> GetUserAchievementsPageAsync(string userId, AchievementsQuery query);
 
+        Task<GameDetails?> GetUserGameDetailsAsync(string userId, string appId);
+
         IEnumerable<AchievementGameOption> GetUserAchievementGames(string userId);
     }
 }

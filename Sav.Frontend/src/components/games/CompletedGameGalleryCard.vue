@@ -1,5 +1,5 @@
 <template>
-  <article class="gallery-card">
+  <RouterLink class="gallery-card" :to="gameDetailsLink(game.game.appID)">
     <div class="gallery-cover">
       <GameCoverImage
         :sources="[game.logoUrl, gameCoverUrl(game.game?.appID), game.game?.gameLogoSmall, game.game?.gameIcon]"
@@ -27,10 +27,11 @@
 
       <p class="gallery-date">{{ formatDate(game.completedAt) }}</p>
     </div>
-  </article>
+  </RouterLink>
 </template>
 
 <script setup lang="ts">
+import { gameDetailsLink } from '@/helpers/routing';
 import GameCoverImage from '@/components/shared/GameCoverImage.vue';
 import { gameCoverUrl } from '@/api/api';
 import type { CompletedGameComposite } from '@/models/API/CompletedGameComposite';
@@ -51,6 +52,8 @@ const formatDate = (dateString: string) => {
 
 <style scoped lang="scss">
 .gallery-card {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   min-width: 0;

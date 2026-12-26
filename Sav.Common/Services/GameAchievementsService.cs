@@ -92,6 +92,11 @@ namespace Sav.Common.Services
             return _userRepository.GetUserAchievementsPageAsync(ResolveSteamId(steamId), query);
         }
 
+        public Task<GameDetails?> GetGameDetailsAsync(string? steamId, string appId)
+        {
+            return _userRepository.GetUserGameDetailsAsync(ResolveSteamId(steamId), appId);
+        }
+
         public IEnumerable<AchievementGameOption> GetAchievementGames(string? steamId)
         {
             return _userRepository.GetUserAchievementGames(ResolveSteamId(steamId));

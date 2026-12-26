@@ -3,7 +3,7 @@ import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
-test('game shelf wraps titles, measures rows and keeps covers paired after filtering', async t => {
+async function openLibrary(t) {
     let browser;
     try {
         browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome' });
@@ -38,6 +38,60 @@ test('game shelf wraps titles, measures rows and keeps covers paired after filte
         };
         return route.fulfill({ json: responses[url.pathname.split('/').pop()] ?? {} });
     });
+    return { page, origin, errors };
+}
+
+test('game details keep achievements scoped, handle retries and open Perfect games on unlocked', async t => {
+    const session = await openLibrary(t);
+    if (!session) return;
+    const { page, origin, errors } = session;
+    page.setDefaultTimeout(6000);
+    let fail = true;
+    await page.route('**/GetGameDetails?*', route => {
+        const appID = new URL(route.request().url()).searchParams.get('appId');
+        if (fail) {
+            fail = false;
+            return route.fulfill({ status: 503 });
+        }
+        return route.fulfill({ json: {
+            appID, name: 'Example Game', hoursPlayed: 12.5, lastPlayedAt: null,
+            totalCount: 2, earnedCount: appID === '1001' ? 2 : 1,
+        } });
+    });
+    await page.goto(origin + '/ClosestAchievements?appId=1000');
+    await page.locator('h1 a').click();
+    await page.waitForURL(origin + '/Games/1000');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await page.getByText('1 of 2 unlocked').waitFor();
+    assert.doesNotMatch(await page.locator('.details').innerText(), /Last played/);
+    for (const width of [1280, 360]) {
+        await page.setViewportSize({ width, height: 800 });
+        assert.ok(await page.locator('.details').evaluate(el => el.scrollWidth <= el.clientWidth));
+        assert.ok(await page.locator('.achievements-scroll').evaluate(el => el.clientHeight > 120));
+    }
+    const request = page.waitForRequest('**/GetAchievements?*locked=false*');
+    await page.getByRole('button', { name: /^Unlocked/ }).click();
+    assert.equal(new URL((await request).url()).searchParams.get('appId'), '1000');
+    await page.waitForURL(origin + '/Games/1000?status=unlocked');
+    let syncing = true;
+    await page.route('**/steam/syncProgress', route => route.fulfill({
+        json: { isRunning: syncing, totalGames: 1, queueSize: 1, processedGames: 0 },
+    }));
+    await page.goto(origin + '/Games/1001');
+    await page.locator('.progress').getByText('Perfect').waitFor();
+    assert.equal(await page.getByRole('button', { name: /^Unlocked/ }).getAttribute('aria-pressed'), 'true');
+    await page.getByText(/Syncing 0/).waitFor();
+    await page.route('**/GetGameDetails?*', route => route.fulfill({ status: 404 }));
+    syncing = false;
+    await page.getByText(/in your library/).waitFor();
+    assert.equal(await page.locator('.details h1').count(), 0);
+    assert.deepEqual(errors, []);
+});
+
+test('game shelf wraps titles, measures rows and keeps covers paired after filtering', async t => {
+    const session = await openLibrary(t);
+    if (!session) return;
+    const { page, origin, errors } = session;
     await page.goto(origin + '/ClosestAchievements?appId=1000&appId=1001');
     await page.waitForURL(origin + '/AllClosestAchievements');
     await page.locator('.game').first().click();

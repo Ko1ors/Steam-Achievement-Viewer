@@ -16,6 +16,13 @@ namespace Sav.WebApp.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> GetGameDetails([FromQuery] string? steamId, string appId)
+        {
+            var game = await _gameAchievementsService.GetGameDetailsAsync(steamId, appId);
+            return game == null ? NotFound() : Ok(game);
+        }
+
+        [HttpGet]
         public async Task<IActionResult> GetGameCover([FromQuery] string? appid)
         {
             var coverUrl = await _gameCoverService.GetCoverUrlAsync(appid);

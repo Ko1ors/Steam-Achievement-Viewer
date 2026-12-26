@@ -108,7 +108,7 @@
                     </div>
 
                     <div v-else-if="recentlyPlayed.length" class="continue-grid">
-                        <article v-for="game in recentlyPlayed" :key="game.appID" class="continue-card">
+                        <RouterLink v-for="game in recentlyPlayed" :to="gameDetailsLink(game.appID)" :key="game.appID" class="continue-card">
                             <div class="continue-cover">
                                 <GameCoverImage
                                     :sources="[gameCoverUrl(game.appID), game.logo, game.gameLogoSmall, game.gameIcon]"
@@ -126,9 +126,7 @@
 
                             <div class="continue-body">
                                 <div class="continue-head">
-                                    <a v-if="game.storeLink" :href="game.storeLink" target="_blank"
-                                        rel="noopener noreferrer" class="continue-name" :title="game.name">{{ game.name }}</a>
-                                    <p v-else class="continue-name">{{ game.name }}</p>
+                                    <p class="continue-name" :title="game.name">{{ game.name }}</p>
                                     <p class="continue-progress" v-if="game.totalCount">
                                         {{ game.earnedCount }} / {{ game.totalCount }} achievements
                                     </p>
@@ -150,7 +148,7 @@
                                     {{ game.totalCount ? 'Every achievement unlocked' : 'No achievements to track' }}
                                 </p>
                             </div>
-                        </article>
+                        </RouterLink>
                     </div>
 
                     <p v-else-if="highlightsLoading" class="panel-empty">Loading recent gamesâ€¦</p>
@@ -254,7 +252,7 @@
 
                     <div v-else-if="perfectGames.length" class="perfect-grid">
                         <RouterLink v-for="game in perfectGames" :key="`${game.game.appID}-${game.completedAt}`"
-                            :to="perfectGamesLink" class="perfect-card">
+                            :to="gameDetailsLink(game.game.appID)" class="perfect-card">
                             <div class="perfect-cover">
                                 <GameCoverImage
                                     :sources="[game.logoUrl, gameCoverUrl(game.game.appID), game.game.gameLogoSmall, game.game.gameIcon]"
@@ -332,7 +330,7 @@ import {
 import type { AchievementComposite } from '@/models/API/AchievementComposite';
 import type { CompletedGameComposite } from '@/models/API/CompletedGameComposite';
 import type { RecentlyPlayedGame } from '@/models/API/RecentlyPlayedGame';
-import { PageTypes } from '@/helpers/routing';
+import { PageTypes, gameDetailsLink } from '@/helpers/routing';
 
 const recentlyUnlockedLink = { path: PageTypes.RecentlyUnlocked };
 const closestLink = { path: PageTypes.AllClosestAchievements };
@@ -1305,6 +1303,8 @@ watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
 }
 
 .continue-card {
+    text-decoration: none;
+    color: inherit;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1388,7 +1388,7 @@ watch(() => currentUser.isSyncing, async (isSyncing, wasSyncing) => {
     white-space: nowrap;
     text-overflow: ellipsis;
 
-    &[href]:hover {
+    .continue-card:hover & {
         color: var(--accent);
         text-decoration: underline;
     }

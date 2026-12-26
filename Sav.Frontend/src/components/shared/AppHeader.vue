@@ -13,7 +13,7 @@
                 <i class="pi pi-trophy"></i> Achievements
             </RouterLink>
             <div class="group">
-                <button class="destination" :class="{ active: gameReports.some(link => link.path === route.path) }"
+                <button class="destination" :class="{ active: route.name === PageTypes.GameDetails || gameReports.some(link => link.path === route.path) }"
                     :aria-expanded="opened" @click="opened = !opened">
                     <i class="pi pi-th-large"></i> Games <i class="pi pi-angle-down"></i>
                 </button>

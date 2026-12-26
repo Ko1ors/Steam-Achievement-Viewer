@@ -491,6 +491,35 @@ public class UserEntityRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task GameDetails_GameWithoutStatsStillShowsUpWithoutAchievementControls()
+    {
+        _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame).StatsLink = null;
+        await _context.SaveChangesAsync();
+
+        var details = Assert.IsType<GameDetails>(await _repository.GetUserGameDetailsAsync(UserA, ShareGame));
+        Assert.Equal(0, details.TotalCount);
+        Assert.Equal(0, details.EarnedCount);
+        Assert.Equal(4, (await _repository.GetUserGameDetailsAsync(UserB, ShareGame))?.TotalCount);
+    }
+
+    [Fact]
+    public async Task GameDetails_UsesOnlyTheOwnersProgressAndSteamPlayDate()
+    {
+        var game = _context.UserGames.Single(g => g.UserId == UserA && g.AppID == ShareGame);
+        game.HoursOnRecord = "12.5";
+        game.LastPlayedAt = null;
+        game.PlayDetectedAt = new DateTime(2026, 2, 1);
+        await _context.SaveChangesAsync();
+
+        var details = Assert.IsType<GameDetails>(await _repository.GetUserGameDetailsAsync(UserA, ShareGame));
+        Assert.Equal(12.5, details.HoursPlayed);
+        Assert.Null(details.LastPlayedAt);
+        Assert.Equal(1, details.EarnedCount);
+        Assert.Equal(4, details.TotalCount);
+        Assert.Null(await _repository.GetUserGameDetailsAsync(UserB, CompletedGame));
+    }
+
+    [Fact]
     public void AchievementGames_IncludesCompletedWithCounts()
     {
         var games = _repository.GetUserAchievementGames(UserA).ToList();
