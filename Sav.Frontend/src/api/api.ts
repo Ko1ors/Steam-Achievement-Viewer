@@ -1,4 +1,4 @@
-﻿import { AchievementComposite } from "@/models/API/AchievementComposite";
+import { AchievementComposite } from "@/models/API/AchievementComposite";
 import { CompletedGameComposite } from "@/models/API/CompletedGameComposite";
 import { CompletionGameComposite } from "@/models/API/CompletionGameComposite";
 import { CurrentUser } from "@/models/API/CurrentUser";
@@ -73,6 +73,9 @@ export const getRecentlyPlayedGamesAsync = async function(steamId?: string, take
 export const gameCoverUrl = function(appId?: string) : string | undefined {
     return appId ? apiUrl + "/games/GetGameCover" + toQueryString({ appid: appId }) : undefined;
 }
+
+export const libraryCoverUrl = (appId: string) =>
+    `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`;
 
 export const getRarestAchievementsAsync = async function(steamId?: string, page: number = 1, count: number = 100, silent: boolean = false) : Promise<Response<AchievementComposite[]>> {
     const response = await getAsync<AchievementComposite[]>(apiUrl + "/achievements/GetRarestAchievements" + toQueryString({ steamId, page, count }), { silent });

@@ -3,7 +3,7 @@
         <AchievementsToolbar
             v-model:search="searchInput"
             searchable
-            search-placeholder="Search name, description or game..."
+            :search-placeholder="appId ? 'Search name or description...' : 'Search name, description or game...'"
             :subtitle="countsLabel"
             :total-count="totalCount" />
 
@@ -12,7 +12,7 @@
 
             <div v-else-if="achievements.length" class="achievements-list">
                 <AchievementCard v-for="achievement in achievements" :key="`${achievement.appID}-${achievement.apiname}`"
-                    :achievement="achievement" show-game @select="selectedAchievement = $event" />
+                    :achievement="achievement" :show-game="!appId" @select="selectedAchievement = $event" />
             </div>
 
             <div v-else-if="loadError && !loading" class="list-state empty-state" role="alert">
@@ -48,6 +48,8 @@ import AchievementCard from '@/components/achievements/AchievementCard.vue';
 import AchievementDetailDialog from '@/components/achievements/AchievementDetailDialog.vue';
 import AchievementsToolbar from '@/components/achievements/AchievementsToolbar.vue';
 import { useCurrentUserStore } from '@/stores/currentUser';
+
+const { appId } = defineProps<{ appId?: string }>();
 
 const PAGE_SIZE = 100;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -90,6 +92,7 @@ const fetchAchievements = async (append: boolean) => {
     try {
         const response = await getAchievementsAsync({
             steamId: requestedSteamId ?? undefined,
+            appId,
             locked: true,
             sort: 'GlobalRateAsc',
             search: requestedSearch || undefined,

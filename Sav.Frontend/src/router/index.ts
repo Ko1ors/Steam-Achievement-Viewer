@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+import AchievementBrowser from '@/components/achievements/AchievementBrowser.vue';
 import MasterPage from '@/components/shared/MasterPage.vue';
 import { appPages } from '@/router/pages';
 import { legacyRedirects } from '@/router/legacyRedirects';
@@ -14,10 +15,18 @@ import EasiestGamesPage from '@/components/pages/EasiestGamesPage.vue';
 // Each report is a proper page URL.
 // Achievements / Games are section entries that land on their default report.
 const reportRoutes: RouteRecordRaw[] = [
-    { path: PageTypes.ClosestAchievements, component: ClosestAchievementsPage },
-    { path: PageTypes.AllClosestAchievements, component: AllClosestAchievementsPage },
-    { path: PageTypes.RarestAchievements, component: RareAchievementsPage },
-    { path: PageTypes.RecentlyUnlocked, component: RecentlyUnlockedPage },
+    {
+        path: PageTypes.Achievements,
+        redirect: legacyRedirects[PageTypes.Achievements],
+        component: AchievementBrowser,
+        meta: { achievements: true },
+        children: [
+            { path: PageTypes.ClosestAchievements, component: ClosestAchievementsPage },
+            { path: PageTypes.AllClosestAchievements, component: AllClosestAchievementsPage },
+            { path: PageTypes.RarestAchievements, component: RareAchievementsPage },
+            { path: PageTypes.RecentlyUnlocked, component: RecentlyUnlockedPage },
+        ],
+    },
     { path: PageTypes.PerfectGames, component: PerfectGamesPage },
     { path: PageTypes.EasiestGames, component: EasiestGamesPage },
 ];
@@ -27,9 +36,7 @@ const routes: RouteRecordRaw[] = [
         path: '/',
         component: MasterPage,
         children: [
-            // Redirects first: /Achievements?preset=… must resolve before any
-            // component route for the same path can match.
-            ...Object.entries(legacyRedirects).map(([path, redirect]) => ({ path, redirect })),
+            { path: PageTypes.Games, redirect: legacyRedirects[PageTypes.Games] },
             ...appPages.flatMap(page => page.component ? [{
                 path: page.path === PageTypes.Home ? '' : page.path,
                 component: page.component,
@@ -48,6 +55,17 @@ const router = createRouter({
 router.beforeEach(async to => {
     const currentUser = useCurrentUserStore();
     await currentUser.ensureLoadedAsync();
+
+    if (to.meta.achievements) {
+        const value = to.query.appId;
+        const appId = typeof value === 'string' && /^\d+$/.test(value) ? value : undefined;
+        const common = to.path === PageTypes.ClosestAchievements || to.path === PageTypes.AllClosestAchievements;
+        const path = common
+            ? (appId ? PageTypes.ClosestAchievements : PageTypes.AllClosestAchievements)
+            : to.path;
+        if (path !== to.path || value !== appId)
+            return { path, query: { ...to.query, appId }, hash: to.hash, replace: true };
+    }
 
     const isRedirect = to.path in legacyRedirects
         || to.path === PageTypes.Achievements

@@ -19,19 +19,24 @@ body {
 
 /* App palette: ink canvas, graphite chrome, violet accent. */
 :root {
+  --sav-shelf: 260px;
+  --sav-header-height: 61px;
+  --sav-nav-height: calc(62px + env(safe-area-inset-bottom));
+  --sav-gap: 12px;
+  --sav-radius: 8px;
   --sav-bg: #101116;
   --sav-panel: #15161e;
-  --sav-header: #15161e;
+  --sav-header: #16171e;
   --sav-panel-raised: #262430;
   --sav-border: #282932;
   --sav-input-border: #4d4c5e;
   --sav-hover: #3a3a48;
-  --sav-selection: #2c2544;
+  --sav-selection: #30284a;
   --sav-text: #f5f5fb;
   --sav-text-soft: #a4a6b6;
   --sav-text-muted: #a4a6b6;
   --sav-text-faint: #8b8d9c;
-  --sav-accent: #a588ff;
+  --sav-accent: #b299ff;
   --sav-accent-soft: #b8a2ff;
   --sav-accent-dim: rgba(165, 136, 255, 0.18);
   /* PrimeVue widgets (buttons, inputs, toasts) follow the same palette. */
@@ -48,6 +53,15 @@ body {
   --surface-hover: var(--sav-hover);
   --text-color: var(--sav-text);
   --text-color-secondary: var(--sav-text-muted);
+}
+
+@media (max-width: 768px) {
+  :root { --sav-header-height: 54px; }
+}
+
+.app-shell :is(button, a):focus-visible {
+  outline: 2px solid var(--sav-accent-soft);
+  outline-offset: -2px;
 }
 
 ::-webkit-scrollbar {

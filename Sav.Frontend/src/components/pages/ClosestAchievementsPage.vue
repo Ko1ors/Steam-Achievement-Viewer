@@ -1,35 +1,5 @@
 <template>
     <div class="close-achievements">
-        <div class="games-panel">
-            <div class="search-container">
-                <span class="pi pi-search search-icon" aria-hidden="true"></span>
-                <InputText v-model="searchQuery" placeholder="Search games..." class="search-input"
-                    aria-label="Search games" @keydown.esc="searchQuery = ''" />
-                <button v-if="searchQuery" type="button" class="search-clear" aria-label="Clear search"
-                    @click="searchQuery = ''">
-                    <span class="pi pi-times" aria-hidden="true"></span>
-                </button>
-            </div>
-
-            <div class="game-list-container">
-                <ListBox v-model="selectedGame" :options="filteredGames" optionLabel="name" class="game-list"
-                 listStyle="height:100%"
-                    :virtualScrollerOptions="{ itemSize: 32 }" >
-                    <template #option="slotProps">
-                        <div class="game-list-item p-2">
-                            <GameIconImage
-                                :sources="[slotProps.option.gameIcon, gameCoverUrl(slotProps.option.appID), slotProps.option.logo, slotProps.option.gameLogoSmall]"
-                                alt="Game icon" />
-                            <span class="game-name" :title="slotProps.option.name">{{ slotProps.option.name }}</span>
-                            <span v-if="'earnedCount' in slotProps.option && 'totalCount' in slotProps.option" class="game-progress">
-                                {{ slotProps.option.earnedCount }}/{{ slotProps.option.totalCount }}
-                            </span>
-                        </div>
-                    </template>
-                </ListBox>
-            </div>
-        </div>
-
         <div class="achievements-panel">
             <AchievementsToolbar
                 v-model:search="achievementSearchInput"
@@ -53,17 +23,16 @@
                     <Button label="Try again" class="retry-button" :loading="loading" @click="retryLoad" />
                 </div>
 
-                <div v-else-if="gamesLoadError && !loading" class="list-state empty-state" role="alert">
-                    <i class="pi pi-exclamation-triangle empty-icon" aria-hidden="true"></i>
-                    <p class="empty-title">Could not load games.</p>
-                    <p class="empty-detail">Check your connection and try again.</p>
-                    <Button label="Try again" class="retry-button" :loading="gamesLoading" @click="retryGamesLoad" />
+                <p v-else-if="library.loading" class="list-state" role="status">Loading games…</p>
+                <div v-else-if="library.failed" class="list-state empty-state" role="alert">
+                    <p>Could not load games.</p>
+                    <Button label="Try again" @click="library.refresh" />
                 </div>
 
                 <div v-else-if="!loading" class="list-state empty-state">
                     <i class="pi pi-trophy empty-icon" aria-hidden="true"></i>
                     <p class="empty-title">{{ selectedGame ? (achievementSearch ? 'No achievements match your search.' : 'Nothing locked in this game.') : 'Choose a game to see its most common locked achievements.' }}</p>
-                    <p class="empty-detail">{{ selectedGame ? (achievementSearch ? 'Try a shorter search, or clear it to see the full list.' : 'Every achievement in this game is already unlocked.') : 'Pick a game in the list to browse what is left to unlock.' }}</p>
+                    <p class="empty-detail">{{ selectedGame ? (achievementSearch ? 'Try a shorter search, or clear it to see the full list.' : 'Every achievement in this game is already unlocked.') : 'Open My games and choose a title to browse its locked achievements.' }}</p>
                 </div>
 
                 <div v-if="loadingMore" class="list-state list-loading" role="status">Loading more…</div>
@@ -79,16 +48,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import ListBox from 'primevue/listbox';
+import { useGameLibrary } from '@/stores/gameLibrary';
 import AchievementCard from '@/components/achievements/AchievementCard.vue';
 import AchievementDetailDialog from '@/components/achievements/AchievementDetailDialog.vue';
 import AchievementsToolbar from '@/components/achievements/AchievementsToolbar.vue';
-import GameIconImage from '@/components/shared/GameIconImage.vue';
 import type { AchievementComposite } from '@/models/API/AchievementComposite';
-import { getAchievementsAsync, getAchievementGamesAsync, gameCoverUrl } from '@/api/api';
+import { getAchievementsAsync } from '@/api/api';
 import { useCurrentUserStore } from '@/stores/currentUser';
 
 const PAGE_SIZE = 100;
@@ -97,19 +64,8 @@ const ACTIVE_ROW_KEY = 'sav-closest-active-row';
 
 const currentUser = useCurrentUserStore();
 
-interface GameOption {
-    appID: string;
-    name: string;
-    gameIcon: string | null;
-    logo: string | null;
-    gameLogoSmall: string | null;
-    earnedCount: number;
-    totalCount: number;
-}
-
-const games = ref<GameOption[]>([]);
-const searchQuery = ref("");
-const selectedGame = ref<GameOption | null>(null);
+const library = useGameLibrary();
+const selectedGame = computed(() => library.selected);
 const closeAchievements = ref<AchievementComposite[]>([]);
 const selectedAchievement = ref<AchievementComposite | null>(null);
 const achievementSearchInput = ref('');
@@ -121,71 +77,16 @@ const totalAchievements = ref(0);
 const loading = ref(false);
 const loadingMore = ref(false);
 const loadError = ref(false);
-const gamesLoading = ref(false);
-const gamesLoadError = ref(false);
-
 const scrollContainer = ref<HTMLElement | null>(null);
 
 const isMoreAvailable = computed(() => closeAchievements.value.length < totalCount.value);
-const countsLabel = computed(() => selectedGame.value && totalAchievements.value
-    ? `${selectedGame.value.name} · ${earnedCount.value.toLocaleString()} of ${totalAchievements.value.toLocaleString()} earned`
-    : '');
-
-const filteredGames = computed(() => {
-    if(games.value.length === 0)
-        return [];
-
-    if (!searchQuery.value) {
-        return games.value;
-    }
-
-    const query = searchQuery.value.toLowerCase();
-    return games.value.filter(game =>
-        game.name.toLowerCase().includes(query)
-    );
+const countsLabel = computed(() => {
+    const game = selectedGame.value;
+    if (!game) return '';
+    const earned = totalAchievements.value ? earnedCount.value : game.earnedCount;
+    const total = totalAchievements.value || game.totalCount;
+    return earned.toLocaleString() + ' of ' + total.toLocaleString() + ' earned';
 });
-
-
-let gamesRequestToken = 0;
-
-const fetchGames = async () => {
-    const token = ++gamesRequestToken;
-    const requestedSteamId = currentUser.steamId;
-    gamesLoading.value = true;
-    gamesLoadError.value = false;
-
-    try {
-        const response = await getAchievementGamesAsync(requestedSteamId ?? undefined, true);
-
-        if (token !== gamesRequestToken || currentUser.steamId !== requestedSteamId)
-            return false;
-
-        if (!response.success || !response.data) {
-            gamesLoadError.value = true;
-            return false;
-        }
-
-        games.value = response.data
-            .filter(game => !game.isCompleted)
-            .map(game => ({
-                appID: game.appID,
-                name: game.name,
-                gameIcon: game.gameIcon,
-                logo: game.logo,
-                gameLogoSmall: game.gameLogoSmall,
-                earnedCount: game.earnedCount,
-                totalCount: game.totalCount,
-            }));
-        return true;
-    } finally {
-        if (token === gamesRequestToken)
-            gamesLoading.value = false;
-    }
-};
-
-const retryGamesLoad = async () => {
-    await fetchGames();
-};
 
 let requestToken = 0;
 
@@ -208,7 +109,7 @@ const loadAchievements = async (append: boolean = false) => {
             steamId: requestedSteamId ?? undefined,
             appId: requestedAppId,
             locked: true,
-            excludeCompleted: true,
+            excludeCompleted: false,
             sort: 'GlobalRateDesc',
             search: requestedSearch || undefined,
             page: currentPage.value,
@@ -266,6 +167,9 @@ const retryLoad = async () => {
 
 const resetAchievements = async () => {
     ++requestToken;
+    loading.value = false;
+    loadingMore.value = false;
+    selectedAchievement.value = null;
     closeAchievements.value = [];
     currentPage.value = 1;
     totalCount.value = 0;
@@ -277,21 +181,6 @@ const resetAchievements = async () => {
     await loadAchievements(false);
     await nextTick();
     restoreActiveRow();
-};
-
-const reloadForCurrentUserAsync = async () => {
-    ++gamesRequestToken;
-    ++requestToken;
-    games.value = [];
-    selectedGame.value = null;
-    closeAchievements.value = [];
-    currentPage.value = 1;
-    totalCount.value = 0;
-    earnedCount.value = 0;
-    totalAchievements.value = 0;
-    loadError.value = false;
-    gamesLoadError.value = false;
-    await fetchGames();
 };
 
 function rememberActiveRow() {
@@ -334,9 +223,9 @@ function restoreActiveRow() {
     }
 }
 
-watch(selectedGame, () => {
+watch([() => selectedGame.value?.appID, () => selectedGame.value?.earnedCount, () => currentUser.steamId], () => {
     resetAchievements();
-});
+}, { immediate: true });
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(achievementSearchInput, value => {
@@ -349,16 +238,11 @@ watch(achievementSearchInput, value => {
     }, SEARCH_DEBOUNCE_MS);
 });
 
-onMounted(() => {
-    fetchGames();
-});
-
 onUnmounted(() => {
     rememberActiveRow();
     clearTimeout(searchTimer);
 });
 
-watch(() => currentUser.steamId, reloadForCurrentUserAsync);
 </script>
 
 <style scoped lang="scss">
@@ -376,138 +260,6 @@ watch(() => currentUser.steamId, reloadForCurrentUserAsync);
         gap: 8px;
         padding: 8px;
     }
-}
-
-.games-panel {
-    width: 232px;
-    flex-shrink: 0;
-    background-color: var(--sav-bg, #101116);
-    border-right: 1px solid var(--sav-border, #282932);
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-
-    @include media-breakpoint-down(md) {
-        width: 100%;
-        height: 180px;
-        border-right: none;
-        border-bottom: 1px solid var(--sav-border, #282932);
-    }
-}
-
-.search-container {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    padding: 8px;
-    background-color: var(--sav-panel, #15161e);
-    border-bottom: 1px solid var(--sav-border, #282932);
-}
-
-.search-icon {
-    position: absolute;
-    left: 17px;
-    font-size: 12px;
-    color: var(--sav-text-muted, #a4a6b6);
-    pointer-events: none;
-}
-
-.search-input {
-    width: 100%;
-    min-width: 0;
-    min-height: 36px;
-    padding: 0 26px 0 27px;
-    background-color: var(--sav-bg, #101116);
-    color: var(--sav-text, #f5f5fb);
-    border: 1px solid var(--sav-border, #282932);
-    border-radius: 4px;
-    font-family: inherit;
-    font-size: 12px;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.search-input::placeholder {
-    color: var(--sav-text-muted, #a4a6b6);
-}
-
-.search-input:enabled:hover {
-    border-color: var(--sav-border, #282932);
-}
-
-.search-input:enabled:focus {
-    border-color: var(--sav-accent, #a588ff);
-    box-shadow: 0 0 0 2px rgba(165, 136, 255, 0.25);
-}
-
-.search-clear {
-    position: absolute;
-    right: 15px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background-color: transparent;
-    color: var(--sav-text-muted, #a4a6b6);
-    font-size: 10px;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.search-clear:hover {
-    background-color: var(--sav-panel-raised, #262430);
-    color: var(--sav-text, #f5f5fb);
-}
-
-.game-list-container {
-    position: relative;
-    flex-grow: 1;
-    overflow: hidden;
-}
-
-:deep(.game-list) {
-    background-color: var(--sav-bg, #101116);
-    border: none;
-    height: 100%;
-}
-
-/* nowrap option labels must not widen the virtual list past the panel */
-:deep(.p-virtualscroller-content) {
-    max-width: 100%;
-}
-
-:deep(.p-listbox-item) {
-    padding: 0;
-}
-
-.game-list-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px;
-    min-width: 0;
-}
-
-.game-name {
-    flex: 1;
-    min-width: 0;
-    color: var(--sav-text, #f5f5fb);
-    font-weight: bold;
-    font-size: 11px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.game-progress {
-    flex-shrink: 0;
-    color: var(--sav-text-muted, #a4a6b6);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
 }
 
 .achievements-panel {
