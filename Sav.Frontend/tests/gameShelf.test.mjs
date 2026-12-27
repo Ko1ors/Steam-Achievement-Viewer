@@ -124,10 +124,41 @@ test('game shelf wraps titles, measures rows and keeps covers paired after filte
     await checkRows();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('h1').evaluate(el => el.scrollWidth <= el.clientWidth), true);
-    await page.getByRole('link', { name: 'Rarest' }).click();
+    const sort = page.getByLabel('Sort achievements');
+    await sort.selectOption('GlobalRateAsc');
     await page.waitForURL(origin + '/RarestAchievements?appId=1000');
     await page.getByRole('button', { name: 'Change game' }).click();
     await page.getByRole('link', { name: 'All games' }).click();
     await page.waitForURL(origin + '/RarestAchievements');
+    const unlocked = page.waitForRequest(request => {
+        const url = new URL(request.url());
+        return url.pathname.endsWith('/GetAchievements') && url.searchParams.get('locked') === 'false';
+    });
+    await page.getByRole('button', { name: /^Unlocked/ }).click();
+    assert.equal(new URL((await unlocked).url()).searchParams.get('sort'), 'NewestFirst');
+    await sort.selectOption('OldestFirst');
+    await page.waitForURL(origin + '/RecentlyUnlocked?sort=OldestFirst');
+    assert.equal(await page.locator('.controls button').count(), 2);
+    const searchBox = await page.getByLabel('Search achievements').boundingBox();
+    const sortBox = await sort.boundingBox();
+    assert.equal(searchBox.y, sortBox.y);
+    assert.ok(sortBox.x + sortBox.width <= 360);
+    for (const width of [360, 1264]) {
+        await page.setViewportSize({ width, height: 800 });
+        await sort.focus();
+        const clipped = await sort.evaluate(el => {
+            const style = getComputedStyle(el);
+            const right = el.getBoundingClientRect().right + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+            for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+                if (getComputedStyle(parent).overflowX !== 'visible' && parent.getBoundingClientRect().right < right)
+                    return true;
+            }
+            return right > window.innerWidth;
+        });
+        assert.equal(clipped, false);
+        const gap = await page.locator('.achievements-scroll').evaluate(el =>
+            el.clientWidth - el.querySelector('.list-state').getBoundingClientRect().width);
+        assert.ok(gap >= 12);
+    }
     assert.deepEqual(errors, []);
 });

@@ -6,9 +6,6 @@ import { legacyRedirects } from '@/router/legacyRedirects';
 import { PageTypes } from '@/helpers/routing';
 import { useCurrentUserStore } from '@/stores/currentUser';
 import ClosestAchievementsPage from '@/components/pages/ClosestAchievementsPage.vue';
-import AllClosestAchievementsPage from '@/components/pages/AllClosestAchievementsPage.vue';
-import RareAchievementsPage from '@/components/pages/RareAchievementsPage.vue';
-import RecentlyUnlockedPage from '@/components/pages/RecentlyUnlockedPage.vue';
 import PerfectGamesPage from '@/components/pages/PerfectGamesPage.vue';
 import EasiestGamesPage from '@/components/pages/EasiestGamesPage.vue';
 
@@ -22,9 +19,9 @@ const reportRoutes: RouteRecordRaw[] = [
         meta: { achievements: true },
         children: [
             { path: PageTypes.ClosestAchievements, component: ClosestAchievementsPage },
-            { path: PageTypes.AllClosestAchievements, component: AllClosestAchievementsPage },
-            { path: PageTypes.RarestAchievements, component: RareAchievementsPage },
-            { path: PageTypes.RecentlyUnlocked, component: RecentlyUnlockedPage },
+            { path: PageTypes.AllClosestAchievements, component: ClosestAchievementsPage },
+            { path: PageTypes.RarestAchievements, component: ClosestAchievementsPage },
+            { path: PageTypes.RecentlyUnlocked, component: ClosestAchievementsPage },
         ],
     },
     {

@@ -10,27 +10,33 @@
         <AppSidebar v-else-if="expanded" ref="shelf" />
         <section>
             <div class="scope">
+                <img v-if="art" :key="art" :src="art" alt="" @error="artIndex++" />
                 <button type="button" aria-controls="app-sidebar" :aria-expanded="compact ? open : expanded"
                     :aria-label="compact ? 'Change game' : expanded ? 'Hide game library' : 'Show game library'"
                     @click="toggle">
                     <i :class="compact ? 'pi pi-chevron-down' : 'pi pi-bars'"></i>
                     <span v-if="compact">Change game</span>
                 </button>
-                <h1>
-                    <RouterLink v-if="library.selected" :to="gameDetailsLink(library.selected.appID)">
-                        {{ library.selected.name }} <i class="pi pi-angle-right"></i>
-                    </RouterLink>
-                    <template v-else>{{ appId ? 'Game ' + appId : 'All games' }}</template>
-                </h1>
+                <div class="title">
+                    <h1>
+                        <RouterLink v-if="library.selected" :to="gameDetailsLink(library.selected.appID)">
+                            {{ library.selected.name }} <i class="pi pi-angle-right"></i>
+                        </RouterLink>
+                        <template v-else>{{ appId ? 'Game ' + appId : 'All games' }}</template>
+                    </h1>
+                    <template v-if="library.selected && library.selected.totalCount">
+                        <div class="score">
+                            <i class="pi pi-trophy"></i>
+                            {{ library.selected.earnedCount }} of {{ library.selected.totalCount }} unlocked
+                            <strong>{{ Math.round(progress) }}%</strong>
+                        </div>
+                        <div class="track" aria-hidden="true"><div :style="{ width: progress + '%' }"></div></div>
+                    </template>
+                </div>
             </div>
-            <nav aria-label="Achievement reports">
-                <RouterLink v-for="report in reports" :key="report.path"
-                    :to="{ path: report.path, query: route.query }">{{ report.label }}</RouterLink>
-            </nav>
             <div class="results">
                 <RouterView v-slot="{ Component }">
-                    <component :is="Component" :key="appId"
-                        v-bind="supportsScope ? { appId } : {}" />
+                    <component :is="Component" :key="appId" />
                 </RouterView>
             </div>
         </section>
@@ -40,7 +46,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { gameDetailsLink, PageTypes } from '@/helpers/routing';
+import { gameCoverUrl, gameHeroUrl } from '@/api/api';
+import { gameDetailsLink } from '@/helpers/routing';
 import { useGameLibrary } from '@/stores/gameLibrary';
 import { useMediaQuery } from '@/composables/useMediaQuery';
 import AppSidebar from '@/components/shared/AppSidebar.vue';
@@ -53,12 +60,17 @@ const open = ref(false);
 const picker = ref<HTMLDialogElement>();
 const shelf = ref<InstanceType<typeof AppSidebar>>();
 const appId = computed(() => typeof route.query.appId === 'string' ? route.query.appId : undefined);
-const supportsScope = computed(() => route.path === PageTypes.RarestAchievements || route.path === PageTypes.RecentlyUnlocked);
-const reports = computed(() => [
-    { path: appId.value ? PageTypes.ClosestAchievements : PageTypes.AllClosestAchievements, label: 'Most Common' },
-    { path: PageTypes.RarestAchievements, label: 'Rarest' },
-    { path: PageTypes.RecentlyUnlocked, label: 'Recently Unlocked' },
-]);
+const artIndex = ref(0);
+const art = computed(() => {
+    const game = library.selected;
+    if (!game) return;
+    return [gameHeroUrl(game.appID), game.logo, gameCoverUrl(game.appID)].filter(Boolean)[artIndex.value];
+});
+watch(() => library.selected?.appID, () => artIndex.value = 0);
+const progress = computed(() => {
+    const game = library.selected;
+    return game?.totalCount ? 100 * game.earnedCount / game.totalCount : 0;
+});
 
 function toggle() {
     if (!compact.value) {
@@ -88,12 +100,37 @@ onUnmounted(() => document.removeEventListener('keydown', searchGames));
 </script>
 
 <style scoped lang="scss">
-h1 a { color: inherit; text-decoration: none; &:hover { color: var(--sav-accent-soft); } }
 .browser { height: 100%; display: flex; }
 section { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .results { flex: 1; min-height: 0; }
-.scope, nav, button { display: flex; align-items: center; gap: var(--sav-gap); }
-.scope { padding: 8px 16px 0; }
+.scope, button { display: flex; align-items: center; gap: var(--sav-gap); }
+.scope {
+    position: relative;
+    isolation: isolate;
+    padding: 14px 24px 14px 8px;
+    background: var(--sav-bg);
+    img {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 40%;
+        mask-image: linear-gradient(90deg, transparent 10%, #0003 35%, black 85%);
+    }
+}
+.title { flex: 1; min-width: 0; text-shadow: 0 1px 5px var(--sav-bg); }
+.score { display: flex; align-items: center; gap: 8px; margin: 6px 0 9px; font-size: 13px; }
+.score i { color: var(--sav-accent); font-size: 14px; }
+.track {
+    width: min(320px, 100%);
+    height: 6px;
+    background: var(--sav-hover);
+    transform: skew(-15deg);
+    mask-image: repeating-linear-gradient(90deg, black 0 3px, transparent 3px 5px);
+    div { height: 100%; background: var(--sav-accent); }
+}
 button {
     border: 0;
     background: transparent;
@@ -106,17 +143,8 @@ button {
     border-radius: var(--sav-radius);
     &:hover { background: var(--sav-selection); }
 }
-h1 { margin: 0; font-size: 21px; color: var(--sav-text); min-width: 0; overflow-wrap: anywhere; }
-nav { padding: 0 24px; gap: 24px; border-bottom: 1px solid var(--sav-border); }
-a {
-    font-size: 13px;
-    font-weight: 550;
-    color: var(--sav-text-soft);
-    text-decoration: none;
-    line-height: 44px;
-    &:hover { color: var(--sav-accent-soft); }
-    &.router-link-active { color: var(--sav-text); box-shadow: inset 0 -2px var(--sav-accent); }
-}
+h1 a { color: inherit; text-decoration: none; &:hover { color: var(--sav-accent-soft); } }
+h1 { margin: 0; font-size: 26px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--sav-text); min-width: 0; overflow-wrap: anywhere; }
 dialog {
     position: fixed;
     margin: auto auto 0;
@@ -132,10 +160,15 @@ dialog {
     :deep(h2) { padding-right: 42px; }
 }
 @include media-breakpoint-down(lg) {
-    .scope { flex-direction: row-reverse; justify-content: space-between; padding-top: 2px; }
+    .scope { flex-direction: row-reverse; justify-content: space-between; padding: 10px 12px; img { opacity: .48; } }
     button { flex: none; gap: 6px; }
     h1 { font-size: 17px; }
-    nav { padding: 0 10px; gap: 6px; justify-content: space-around; }
-    a { font-size: clamp(11px, 3.2vw, 13px); }
+    button { background: var(--sav-bg); padding: 0 9px; }
+    .track { max-width: 180px; }
+    .score { font-size: 12px; gap: 4px; flex-wrap: wrap; }
+}
+@media (max-height: 500px) {
+    .score, .track { display: none; }
+    .scope { padding-block: 0; }
 }
 </style>

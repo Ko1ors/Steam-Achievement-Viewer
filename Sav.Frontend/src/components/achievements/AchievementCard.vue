@@ -1,7 +1,6 @@
 ﻿<template>
     <article
         class="achievement-card"
-        :class="{ 'is-unlocked': achievement.unlocked }"
         tabindex="0"
         :data-achievement-key="rowKey"
         :aria-label="`${achievement.name}, ${achievement.unlocked ? 'unlocked' : 'locked'}`"
@@ -31,8 +30,10 @@
         </div>
 
         <div class="achievement-rate" :class="{ 'is-unknown': rateIsUnknown }">
+            <div v-if="!rateIsUnknown" class="rate-bar" aria-hidden="true">
+                <div :style="{ width: achievement.percent + '%' }"></div>
+            </div>
             <span class="achievement-percent" :aria-label="rateIsUnknown ? 'Global unlock rate unavailable' : undefined">{{ rateLabel }}</span>
-            <span class="achievement-percent-caption">Global unlock rate</span>
         </div>
     </article>
 </template>
@@ -78,19 +79,18 @@ const hideBrokenImage = (event: Event) => {
 .achievement-card {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     width: 100%;
-    max-width: 960px;
     margin: 0;
-    padding: 6px 14px;
+    padding: 8px 0;
     box-sizing: border-box;
     border-bottom: 1px solid var(--sav-border, #282932);
-    background-color: var(--sav-panel, #15161e);
+    background-color: var(--sav-bg);
     color: var(--sav-text, #f5f5fb);
     cursor: pointer;
 
-    &.is-unlocked {
-        box-shadow: inset 3px 0 0 var(--sav-accent, #a588ff);
+    &:hover, &:focus-visible {
+        background: var(--sav-panel-raised);
     }
 
     &:focus-visible {
@@ -183,51 +183,37 @@ const hideBrokenImage = (event: Event) => {
 }
 
 .achievement-rate {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     flex-shrink: 0;
-    min-width: 84px;
     text-align: right;
-
-    .achievement-percent {
-        display: block;
-        margin: 0;
-        color: var(--sav-text, #f5f5fb);
-        font-size: 15px;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .achievement-percent-caption {
-        display: block;
-        color: var(--sav-text-muted, #a4a6b6);
-        font-size: 11px;
-    }
-
-    &.is-unknown .achievement-percent {
-        color: var(--sav-text-muted, #a4a6b6);
-        font-size: 13px;
-        font-weight: 600;
-    }
 }
 
-@include media-breakpoint-down(md) {
-    .achievement-card {
-        padding: 10px 12px;
-        gap: 10px;
-        min-height: 44px;
-    }
+.achievement-percent {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    width: 60px;
 
-    .achievement-icon-container,
-    .achievement-icon {
-        width: 44px;
-        height: 44px;
-    }
+    .is-unknown & { color: var(--sav-text-muted); }
+}
 
-    .achievement-name {
-        font-size: 15px;
-    }
+.rate-bar {
+    width: clamp(70px, 8vw, 128px);
+    height: 4px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--sav-hover);
+    div { height: 100%; background: var(--sav-text-faint); }
+}
 
-    .achievement-description {
-        font-size: 14px;
+@media (max-width: 600px) {
+    .achievement-rate {
+        flex-direction: column-reverse;
+        align-items: end;
+        gap: 5px;
+        .rate-bar { width: 52px; }
     }
 }
 </style>
