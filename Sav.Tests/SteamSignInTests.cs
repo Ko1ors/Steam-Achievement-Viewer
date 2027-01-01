@@ -51,7 +51,8 @@ public class SteamSignInTests
             client.DefaultRequestHeaders.Add("Cookie", challenge.Headers.GetValues("Set-Cookie").Single().Split(';')[0]);
 
         var response = await client.GetAsync(url);
-        response.EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Auth?steam=return", response.Headers.Location?.OriginalString);
         Task<HttpResponseMessage> Poll(Guid id) =>
             client.PostAsJsonAsync("/api/steam/sign-in/result", new { attempt = id });
 

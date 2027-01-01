@@ -94,6 +94,12 @@ public static class SteamSignIn
 
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (!HybridSupport.IsElectronActive)
+        {
+            context.Response.Redirect("/Auth?steam=return");
+            return Task.CompletedTask;
+        }
+
         context.Response.ContentType = "text/html; charset=utf-8";
         var message = steamId == null
             ? "Steam sign-in was cancelled or failed. Return to SAV to try again."

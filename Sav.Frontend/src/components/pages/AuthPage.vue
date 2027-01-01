@@ -41,8 +41,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
-import { getSteamSignInResultAsync, openSteamSignInAsync } from '@/api/api';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { getSteamSignInResultAsync, openSteamSignInAsync, redirectToSteam, takeSteamSignInAttempt } from '@/api/api';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -105,11 +105,47 @@ const cancelSteamSignIn = () => {
 
 onUnmounted(cancelSteamSignIn);
 
+const finishSteamSignInAsync = async (id?: string | null) => {
+    attempt.value = null;
+    if (!id) {
+        setStatus('Steam sign-in was cancelled or failed. Please try again.', true);
+        return;
+    }
+    steamId.value = id;
+    await signInAsync();
+};
+
+onMounted(async () => {
+    if (router.currentRoute.value.query.steam !== 'return') return;
+    await router.replace(PageTypes.Auth);
+    let token;
+    try {
+        token = takeSteamSignInAttempt();
+    } catch {
+        token = null;
+    }
+    if (!token) {
+        setStatus('Steam sign-in expired. Please try again.', true);
+        return;
+    }
+    attempt.value = token;
+    const result = await getSteamSignInResultAsync(token);
+    if (attempt.value !== token) return;
+    await finishSteamSignInAsync(result.data?.steamId);
+});
+
 const startSteamSignInAsync = async () => {
     if (busy.value || attempt.value) return;
     const token = crypto.randomUUID();
+    if (!/Electron\//.test(navigator.userAgent)) {
+        try {
+            redirectToSteam(token);
+        } catch {
+            setStatus('Could not start Steam sign-in. Allow session storage or enter your Steam ID.', true);
+        }
+        return;
+    }
     attempt.value = token;
-    setStatus('Complete sign-in in your browser, then return here. If no tab opened, allow pop-ups and retry.');
     const opened = await openSteamSignInAsync(token);
     const deadline = Date.now() + 10 * 60_000;
     while (opened && attempt.value === token && Date.now() < deadline) {
@@ -120,13 +156,7 @@ const startSteamSignInAsync = async () => {
         if (!result.success) break;
         if (!result.data) continue;
 
-        attempt.value = null;
-        if (!result.data.steamId) {
-            setStatus('Steam sign-in was cancelled or failed. Please try again.', true);
-            return;
-        }
-        steamId.value = result.data.steamId;
-        await signInAsync();
+        await finishSteamSignInAsync(result.data.steamId);
         return;
     }
     if (attempt.value === token) {

@@ -76,3 +76,19 @@ test('a late progress response cannot overwrite a new selection', async t => {
     assert.equal(user.syncProgress, null);
     assert.equal(user.queueSize, null);
 });
+
+test('Steam sign-in redirects the current tab and consumes its attempt once', async t => {
+    const { redirectToSteam, takeSteamSignInAttempt } = await server.ssrLoadModule('/src/api/api.ts');
+    const storage = new Map();
+    globalThis.sessionStorage = {
+        setItem: (key, value) => storage.set(key, value),
+        getItem: key => storage.get(key) ?? null,
+        removeItem: key => storage.delete(key),
+    };
+    t.after(() => { delete globalThis.sessionStorage; delete window.location.assign; });
+    const assign = window.location.assign = t.mock.fn();
+    redirectToSteam('test-attempt');
+    assert.equal(assign.mock.calls[0].arguments[0], 'http://localhost/api/steam/sign-in/test-attempt');
+    assert.equal(takeSteamSignInAttempt(), 'test-attempt');
+    assert.equal(takeSteamSignInAttempt(), null);
+});
