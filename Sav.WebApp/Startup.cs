@@ -39,7 +39,7 @@ namespace Sav.WebApp
                     outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level}] {SourceContext} {MemberName}() | {Message} {Exception}{NewLine}")
                 .CreateLogger();
 
-            ConfigureServices(builder.Services, mode, builder.Configuration["Data:Directory"]);
+            ConfigureServices(builder.Services, mode, builder.Configuration[mode == AppMode.Desktop ? "Desktop:DataDirectory" : "Data:Directory"]);
 
             var app = builder.Build();
 
@@ -133,12 +133,8 @@ namespace Sav.WebApp
             services.AddSingleton<LibraryRefreshService>();
             services.AddHostedService<AchievementsSyncBackgroundService>();
 
-            if (mode == AppMode.Desktop)
-            {
+            if (mode == AppMode.Desktop && databaseDirectory == null)
                 services.AddTransient<SteamContext>();
-                services.AddDesktopState();
-                services.AddHostedService<AutoUpdateBackgroundService>();
-            }
             else
             {
                 var directory = Directory.CreateDirectory(databaseDirectory ?? AppContext.BaseDirectory);
@@ -148,6 +144,15 @@ namespace Sav.WebApp
                 }.ToString();
                 services.AddDbContext<SteamContext>(options => options.UseLazyLoadingProxies().UseSqlite(connection),
                     contextLifetime: ServiceLifetime.Transient);
+            }
+
+            if (mode == AppMode.Desktop)
+            {
+                services.AddDesktopState(databaseDirectory == null ? null : Path.Combine(databaseDirectory, "settings.json"));
+                services.AddHostedService<AutoUpdateBackgroundService>();
+            }
+            else
+            {
                 services.AddHttpContextAccessor();
                 services.AddSingleton<ISettingsService, WebSettingsService>();
                 services.AddScoped<ICurrentUserService, RequestCurrentUserService>();
