@@ -94,7 +94,9 @@ namespace Sav.WebApp
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
+            app.UseAuthentication();
             app.UseAuthorization();
+            app.MapSteamSignIn();
             app.MapControllerRoute(
                 name: "default",
                 pattern: "/api/{controller=Home}/{action=Index}/{id?}");
@@ -125,6 +127,7 @@ namespace Sav.WebApp
             services.AddSavCoreServices();
             services.AddSingleton<IVersionService, VersionService>();
             services.AddControllers();
+            services.AddSteamSignIn();
             // Keep the Electron override and the selected service lifetimes consistent for this host.
             services.AddSingleton(typeof(AppMode), mode);
             services.AddSingleton<LibraryRefreshService>();

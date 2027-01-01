@@ -8,6 +8,7 @@
     <None Remove="sav.db" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="AspNet.Security.OpenId.Steam" Version="8.0.0" />
     <PackageReference Include="ElectronNET.API" Version="23.6.2" />
     <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="8.0.14" />
   </ItemGroup>

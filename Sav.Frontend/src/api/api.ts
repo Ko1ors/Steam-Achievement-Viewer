@@ -108,6 +108,19 @@ export const getAchievementGamesAsync = async function(steamId?: string, silent:
 
 // Steam
 
+const steamSignInUrl = apiUrl + '/steam/sign-in';
+
+export const openSteamSignInAsync = async (attempt: string) => {
+    if (/Electron\//.test(navigator.userAgent))
+        return (await postAsync<void>(steamSignInUrl + '/open', { attempt }, { silent: true })).success;
+
+    window.open(steamSignInUrl + '/' + attempt, '_blank', 'noopener,noreferrer');
+    return true;
+};
+
+export const getSteamSignInResultAsync = (attempt: string) =>
+    postAsync<{ steamId: string | null }>(steamSignInUrl + '/result', { attempt }, { silent: true });
+
 export const getCurrentUserAsync = async function() : Promise<Response<CurrentUser>> {
     return await getAsync<CurrentUser>(apiUrl + "/steam/currentUser", { silent: true });
 }

@@ -1,32 +1,48 @@
 <template>
     <div class="auth">
         <form class="auth-panel" @submit.prevent="signInAsync">
-            <h1 class="title">Enter your Steam ID</h1>
+            <h1>{{ currentUser.isLoggedIn ? 'Change profile' : 'Sign in' }}</h1>
 
-            <p class="hint">
-                Your SteamID64 is a 17-digit number starting with 7656.
-                <a :href="HELP_URL" target="_blank" rel="noopener noreferrer">Where do I find it?</a>
-            </p>
+            <Button v-if="!attempt" type="button" class="steam-button" :disabled="busy" @click="startSteamSignInAsync">
+                <i class="fa-brands fa-steam" aria-hidden="true"></i>
+                Sign in through Steam
+            </Button>
+            <Button v-else type="button" class="cancel-button" @click="cancelSteamSignIn">
+                <i class="pi pi-times" aria-hidden="true"></i>
+                Cancel Steam sign-in
+            </Button>
 
-            <div class="controls">
-                <InputText
-                    v-model="steamId"
-                    class="steam-id"
-                    placeholder="76561198000000000"
-                    aria-label="Steam ID"
-                    autocomplete="off"
-                    autofocus
-                    :disabled="busy" />
-                <Button type="submit" label="Enter" :loading="busy" :disabled="!canSubmit" />
+            <div class="divider">or</div>
+
+            <div class="field-heading">
+                <label for="steam-id">Steam ID</label>
+                <a :href="HELP_URL" target="_blank" rel="noopener noreferrer">
+                    Find your ID <i class="pi pi-external-link" aria-hidden="true"></i>
+                </a>
             </div>
+            <div class="controls">
+                <InputText id="steam-id" v-model="steamId" class="steam-id" inputmode="numeric"
+                    placeholder="76561198000000000" aria-describedby="id-hint"
+                    autocomplete="off" :disabled="busy || !!attempt" />
+                <Button type="submit" class="enter-button" :disabled="!canSubmit">
+                    View profile
+                </Button>
+            </div>
+            <p id="id-hint">17 digits, starting with 7656.</p>
 
-            <p class="status" :class="{ 'is-error': statusError }" role="status" aria-live="polite">{{ status }}</p>
+            <div role="status" aria-live="polite">
+                <p v-if="status" class="status" :class="{ 'is-error': statusError }">
+                    <i :class="statusError ? 'pi pi-exclamation-circle' : 'pi pi-spin pi-spinner'" aria-hidden="true"></i>
+                    {{ status }}
+                </p>
+            </div>
         </form>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { getSteamSignInResultAsync, openSteamSignInAsync } from '@/api/api';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -65,22 +81,62 @@ const currentUser = useCurrentUserStore();
 
 const steamId = ref(currentUser.steamId ?? '');
 const busy = ref(false);
+const attempt = ref<string | null>(null);
 const status = ref('');
 const statusError = ref(false);
 
 watch(() => currentUser.steamId, value => {
+    cancelSteamSignIn();
     steamId.value = value ?? '';
 });
 
-const canSubmit = computed(() => !busy.value && steamId.value.trim().length > 0);
+const canSubmit = computed(() => !busy.value && !attempt.value && steamId.value.trim().length > 0);
 
 const setStatus = (message: string, isError = false) => {
     status.value = message;
     statusError.value = isError;
 };
 
+const cancelSteamSignIn = () => {
+    if (!attempt.value) return;
+    attempt.value = null;
+    setStatus('');
+};
+
+onUnmounted(cancelSteamSignIn);
+
+const startSteamSignInAsync = async () => {
+    if (busy.value || attempt.value) return;
+    const token = crypto.randomUUID();
+    attempt.value = token;
+    setStatus('Complete sign-in in your browser, then return here. If no tab opened, allow pop-ups and retry.');
+    const opened = await openSteamSignInAsync(token);
+    const deadline = Date.now() + 10 * 60_000;
+    while (opened && attempt.value === token && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        if (attempt.value !== token) return;
+        const result = await getSteamSignInResultAsync(token);
+        if (attempt.value !== token) return;
+        if (!result.success) break;
+        if (!result.data) continue;
+
+        attempt.value = null;
+        if (!result.data.steamId) {
+            setStatus('Steam sign-in was cancelled or failed. Please try again.', true);
+            return;
+        }
+        steamId.value = result.data.steamId;
+        await signInAsync();
+        return;
+    }
+    if (attempt.value === token) {
+        attempt.value = null;
+        setStatus('Could not complete Steam sign-in. Please try again.', true);
+    }
+};
+
 const signInAsync = async () => {
-    if (busy.value)
+    if (busy.value || attempt.value)
         return;
 
     const id = steamId.value.trim();
@@ -124,92 +180,150 @@ const signInAsync = async () => {
 <style scoped lang="scss">
 .auth {
     display: flex;
-    align-items: center;
-    justify-content: center;
     height: 100%;
-    padding: 24px;
+    padding: 24px 16px;
     box-sizing: border-box;
     overflow: auto;
-    background-color: var(--sav-bg, #101116);
-    color: var(--sav-text-soft, #a4a6b6);
+    color: var(--sav-text);
+    background: var(--sav-bg);
 }
 
 .auth-panel {
-    display: flex;
-    flex-direction: column;
-    width: min(520px, 100%);
-    padding: 32px;
+    margin: auto;
+    width: min(440px, 100%);
+    min-width: 0;
+    padding: clamp(20px, 6vw, 28px);
     box-sizing: border-box;
-    border: 1px solid var(--sav-border, #282932);
-    border-radius: 8px;
-    background-color: var(--sav-panel, #15161e);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--sav-border);
+    border-radius: var(--sav-radius);
+    background: var(--sav-panel);
 }
 
-.title {
-    margin: 0 0 8px;
-    color: var(--sav-text, #f5f5fb);
-    font-family: inherit;
-    font-size: 24px;
+h1 {
+    margin: 0 0 20px;
+    font-size: 22px;
     text-align: center;
 }
 
-.hint {
-    margin: 0 0 20px;
-    color: var(--sav-text-muted, #a4a6b6);
+p {
+    margin: 0;
+    color: var(--sav-text-soft);
     font-size: 13px;
     line-height: 1.5;
-    text-align: center;
+}
 
-    a {
-        color: var(--sav-accent, #a588ff);
+.auth-panel button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background .15s, border-color .15s;
+
+    &:focus-visible { outline-offset: 3px; }
+    &:disabled { opacity: 1; cursor: default; }
+}
+
+.auth-panel .steam-button, .auth-panel .cancel-button {
+    width: 100%;
+    font-size: 15px;
+    background: var(--sav-accent);
+    color: var(--sav-bg);
+    border-color: transparent;
+
+    &:enabled:hover { background: var(--sav-accent-soft); }
+    &:enabled:active { background: var(--sav-accent); }
+    &:disabled { opacity: .6; }
+
+    .fa-steam { font-size: 21px; }
+}
+
+.divider, .field-heading, .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.divider {
+    margin: 16px 0;
+    gap: 16px;
+    color: var(--sav-text-muted);
+    font-size: 14px;
+
+    &::before, &::after {
+        content: '';
+        flex: 1;
+        border-top: 1px solid var(--sav-hover);
     }
 }
 
-.controls {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-    flex-wrap: wrap;
+.field-heading {
+    justify-content: space-between;
+    margin-bottom: 9px;
+    font-size: 14px;
+    font-weight: 600;
+
+    a {
+        color: var(--sav-accent-soft);
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        &:hover { text-decoration: underline; }
+    }
+
+    i { margin-left: 3px; font-size: 11px; }
 }
 
 .steam-id {
     flex: 1;
     min-width: 0;
-    background-color: var(--sav-bg, #101116);
-    border-color: var(--sav-border, #282932);
-    color: var(--sav-text, #f5f5fb);
-    font-family: inherit;
+    height: 46px;
+    border: 1px solid var(--sav-input-border);
+    border-radius: 9px;
+    background: var(--sav-bg);
+    color: var(--sav-text);
+    font: 16px/1.4 ui-monospace, Consolas, monospace;
+
+    &::placeholder { color: var(--sav-text-faint); }
+    &:enabled:hover { border-color: var(--sav-text-muted); }
+    &:enabled:focus {
+        border-color: var(--sav-accent);
+        box-shadow: 0 0 0 3px var(--sav-accent-dim);
+        outline: none;
+    }
 }
+
+.auth-panel .enter-button {
+    background: var(--sav-panel-raised);
+    color: var(--sav-text);
+    border-color: var(--sav-input-border);
+
+    &:enabled:hover { background: var(--sav-hover); }
+    &:disabled { border-color: transparent; color: var(--sav-text-soft); }
+}
+
+#id-hint { margin-top: 8px; }
 
 .status {
-    min-height: 20px;
-    margin: 16px 0 0;
-    color: var(--sav-text-soft, #a4a6b6);
-    font-size: 14px;
-    line-height: 1.4;
-    text-align: center;
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--sav-accent-dim);
+    color: var(--sav-text);
 
-    &.is-error {
-        color: #ff8080;
-    }
+    i { margin-top: 2px; }
+    &.is-error { color: #ffb0b0; background: rgb(255 100 100 / 10%); }
 }
 
-@include media-breakpoint-down(sm) {
-    .auth {
-        padding: 16px;
-    }
-
-    .auth-panel {
-        padding: 24px 20px;
-    }
-
-    .title {
-        font-size: 20px;
-    }
-
-    .controls {
-        flex-direction: column;
-    }
+@media (max-width: 440px) {
+    .controls { flex-direction: column; align-items: stretch; }
+    .steam-id { flex: none; width: 100%; }
 }
 </style>
